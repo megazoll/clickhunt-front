@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTemplateDetail, useSaveTemplate } from '@/api/hooks/useCampaigns';
 import { PageHeader } from '@/components/shared/PageHeader';
-import { AiAssistant } from '@/components/shared/AiAssistant';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { AiAssistant } from '@/components/shared/AiAssistant';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, Check } from 'lucide-react';
 import type { Template } from '@/api/types';
@@ -39,7 +39,7 @@ export function TemplateEditorPage() {
   const { data: initialData, isPending: isLoading } = useTemplateDetail(templateId);
   const { mutate: saveTemplate, isPending: isSaving } = useSaveTemplate();
 
-  const [template, setTemplate] = useState<Partial<Template>>({
+  const [template, setTemplate] = useState<Omit<Template, 'id'>>({
     name: '',
     channel: 'Email',
     subject: '',
@@ -47,16 +47,44 @@ export function TemplateEditorPage() {
   });
 
   useEffect(() => {
-    if (initialData) setTemplate(initialData);
-  }, [initialData]);
+    if (!isNew && initialData) {
+      setTemplate(initialData);
+    }
+  }, [initialData, isNew]);
 
   const handleSave = () => {
-    saveTemplate(template, {
-      onSuccess: () => navigate('/campaigns/templates')
+    // Validate required fields
+    if (!template.name.trim()) {
+      alert('Пожалуйста, введите название шаблона');
+      return;
+    }
+    if (!template.body.trim()) {
+      alert('Пожалуйста, введите содержимое шаблона');
+      return;
+    }
+    if (template.channel === 'Email' && !template.subject?.trim()) {
+      alert('Пожалуйста, введите тему письма для Email');
+      return;
+    }
+
+    // Prepare payload with proper subject handling
+    const payloadData = {
+      ...template,
+      subject: template.channel === 'Email' ? template.subject : undefined
+    };
+
+    const payload = isNew ? payloadData : { id: templateId, ...payloadData };
+
+    saveTemplate(payload as Template, {
+      onSuccess: () => navigate('/campaigns/templates'),
+      onError: (error) => {
+        console.error('Failed to save template:', error);
+        alert('Произошла ошибка при сохранении шаблона');
+      }
     });
   };
 
-  const setField = (field: keyof Template, value: string) => {
+  const setField = (field: keyof typeof template, value: string) => {
     setTemplate(prev => ({ ...prev, [field]: value }));
   };
 
@@ -69,7 +97,7 @@ export function TemplateEditorPage() {
     }));
   };
 
-  if (isLoading) return <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin"/></div>;
+  if (!isNew && isLoading) return <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin"/></div>;
 
   return (
     <>
@@ -88,7 +116,7 @@ export function TemplateEditorPage() {
             <CardContent className="space-y-4">
               <div>
                 <Label>Канал</Label>
-                <Tabs value={template.channel} onValueChange={(v) => setField('channel', v)} className="w-full mt-1">
+                <Tabs value={template.channel} onValueChange={(v) => setField('channel', v as 'Email' | 'Push' | 'SMS')} className="w-full mt-1">
                   <TabsList>
                     <TabsTrigger value="Email">Email</TabsTrigger>
                     <TabsTrigger value="Push">Push</TabsTrigger>
@@ -110,7 +138,7 @@ export function TemplateEditorPage() {
           </Card>
 
           {/* AI Assistant */}
-          <AiAssistant channel={template.channel!} onGenerate={handleAiGeneration} />
+          <AiAssistant channel={template.channel || 'Email'} onGenerate={handleAiGeneration} />
 
           <Card>
             <CardHeader><CardTitle>Содержимое</CardTitle></CardHeader>

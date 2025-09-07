@@ -66,19 +66,48 @@ export function WidgetEditorPage() {
     setWidget(prev => {
         const keys = path.split('.');
         if (keys.length === 1) return { ...prev, [keys[0]]: value };
-        if (keys.length === 2) return { ...prev, [keys[0]]: { ...prev[keys[0] as keyof typeof prev], [keys[1]]: value } };
+        if (keys.length === 2) {
+          const parentKey = keys[0] as keyof typeof prev;
+          const childKey = keys[1];
+          const parentValue = prev[parentKey];
+          if (typeof parentValue === 'object' && parentValue !== null) {
+            return { ...prev, [parentKey]: { ...parentValue, [childKey]: value } };
+          }
+        }
         return prev;
     });
   };
 
   const handleSubmit = () => {
+    // Validate required fields
+    if (!widget.name.trim()) {
+      alert('Пожалуйста, введите название виджета');
+      return;
+    }
+    if (!widget.content?.title?.trim()) {
+      alert('Пожалуйста, введите заголовок виджета');
+      return;
+    }
+    if (!widget.content?.text?.trim()) {
+      alert('Пожалуйста, введите текст виджета');
+      return;
+    }
+    if (!widget.content?.buttonText?.trim()) {
+      alert('Пожалуйста, введите текст кнопки');
+      return;
+    }
+
     const payload = isNew ? widget : { id: widgetId, ...widget };
     saveWidget(payload as Widget, {
       onSuccess: () => navigate('/personalization/widgets'),
+      onError: (error) => {
+        console.error('Failed to save widget:', error);
+        alert('Произошла ошибка при сохранении виджета');
+      }
     });
   };
 
-  if (isLoading) {
+  if (!isNew && isLoading) {
     return <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin"/></div>;
   }
 
