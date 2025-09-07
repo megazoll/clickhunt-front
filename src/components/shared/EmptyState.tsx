@@ -1,5 +1,3 @@
-// src/components/shared/EmptyState.tsx
-
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 

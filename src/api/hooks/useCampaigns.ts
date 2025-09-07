@@ -71,15 +71,18 @@ export const useTemplateDetail = (templateId: string | undefined) => {
 export const useSaveTemplate = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (templateData: Partial<Template>) => {
+    mutationFn: async (templateData: Partial<Template>): Promise<Template> => {
       const { id, ...data } = templateData;
       const response = id
         ? await axios.put(`/api/campaigns/templates/${id}`, data)
         : await axios.post(`/api/campaigns/templates`, data);
       return response.data;
     },
-    onSuccess: () => {
+    onSuccess: (savedTemplate) => {
       queryClient.invalidateQueries({ queryKey: ['templates', 'list'] });
+      if (savedTemplate && savedTemplate.id) {
+        queryClient.setQueryData(['templates', 'detail', savedTemplate.id], savedTemplate);
+      }
     },
   });
 };

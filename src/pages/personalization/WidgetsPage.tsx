@@ -1,7 +1,6 @@
-import { useWidgets } from '@/api/hooks/usePersonalization'; // Предполагаем, что этот хук создан
-import { PageHeader } from '@/components/shared/PageHeader';
+import { useNavigate } from 'react-router-dom';
+import { useWidgets } from '@/api/hooks/usePersonalization';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -9,12 +8,8 @@ import { Switch } from '@/components/ui/switch';
 import { Sparkles, Loader2 } from 'lucide-react';
 
 export function WidgetsPage() {
+  const navigate = useNavigate();
   const { data: widgets, isPending } = useWidgets();
-  
-  const handleCreateWidget = () => {
-    // В реальном приложении здесь был бы переход в конструктор виджетов
-    alert('Переход в конструктор виджетов');
-  };
 
   const renderContent = () => {
     if (isPending) {
@@ -31,8 +26,6 @@ export function WidgetsPage() {
           icon={Sparkles}
           title="Нет созданных виджетов"
           description="Создайте виджет (например, попап или баннер), чтобы взаимодействовать с посетителями вашего сайта в реальном времени."
-          actionText="Создать виджет"
-          onAction={handleCreateWidget}
         />
       );
     }
@@ -51,14 +44,13 @@ export function WidgetsPage() {
           </TableHeader>
           <TableBody>
             {widgets.map((widget) => (
-              <TableRow key={widget.id} className="group">
+              <TableRow
+                key={widget.id}
+                onClick={() => navigate(`/personalization/widgets/${widget.id}`)}
+                className="cursor-pointer group"
+              >
                 <TableCell>
-                  <a
-                    onClick={() => alert(`Переход к редактированию виджета ${widget.id}`)}
-                    className="font-medium text-primary cursor-pointer hover:underline"
-                  >
-                    {widget.name}
-                  </a>
+                  <span className="font-medium text-primary group-hover:underline">{widget.name}</span>
                 </TableCell>
                 <TableCell>
                     <Badge variant="outline">{widget.type}</Badge>
@@ -67,7 +59,7 @@ export function WidgetsPage() {
                   <div className="flex items-center gap-2">
                     <Switch
                       checked={widget.status === 'active'}
-                      // onCheckedChange={() => handleStatusChange(widget.id, widget.status)}
+                      onClick={(e) => e.stopPropagation()} // <-- Предотвращаем переход на страницу по клику на свитч
                     />
                     <span>{widget.status === 'active' ? 'Активен' : 'Неактивен'}</span>
                   </div>
@@ -82,14 +74,5 @@ export function WidgetsPage() {
     );
   };
 
-  return (
-    <>
-      <PageHeader title="Виджеты" description="Управляйте попапами, баннерами и другими виджетами.">
-        <Button onClick={handleCreateWidget}>
-          + Создать виджет
-        </Button>
-      </PageHeader>
-      {renderContent()}
-    </>
-  );
+  return <>{renderContent()}</>;
 }

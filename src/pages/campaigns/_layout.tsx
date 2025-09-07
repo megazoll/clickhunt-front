@@ -29,7 +29,7 @@ export function CampaignsLayout() {
         {renderHeaderButton()}
       </PageHeader>
       <SubNav navItems={campaignNavItems} />
-      <main>
+      <main className="mt-6">
         <Outlet />
       </main>
     </>

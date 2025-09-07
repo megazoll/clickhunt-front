@@ -16,7 +16,7 @@ export function SettingsLayout() {
     <>
       <PageHeader title="Настройки" description="Управляйте вашим аккаунтом и глобальными параметрами." />
       <SubNav navItems={settingsNavItems} />
-      <main>
+      <main className="mt-6">
         <Outlet />
       </main>
     </>

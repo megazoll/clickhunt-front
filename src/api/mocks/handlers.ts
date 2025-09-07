@@ -146,22 +146,30 @@ export const handlers = [
   // Обновление виджета
   http.put(`${API_BASE}/personalization/widgets/:widgetId`, async ({ request, params }) => {
     const { widgetId } = params;
-    const updatedData = await request.json() as Widget;
+    const updatedData = await request.json() as Partial<Widget>;
     const widgetIndex = widgets.findIndex(w => w.id === widgetId);
-    if (widgetIndex === -1) {
-      return new HttpResponse(null, { status: 404 });
-    }
-    widgets[widgetIndex] = { ...widgets[widgetIndex], ...updatedData };
+    if (widgetIndex === -1) return new HttpResponse(null, { status: 404 });
+
+    // Глубокое слияние, чтобы не потерять вложенные поля
+    widgets[widgetIndex] = {
+        ...widgets[widgetIndex],
+        ...updatedData,
+        content: { ...widgets[widgetIndex].content, ...updatedData.content },
+        appearance: { ...widgets[widgetIndex].appearance, ...updatedData.appearance },
+    };
     await delay(500);
     return HttpResponse.json(widgets[widgetIndex]);
   }),
 
   // Создание нового виджета
   http.post(`${API_BASE}/personalization/widgets`, async ({ request }) => {
-    const newData = await request.json() as Omit<Widget, 'id'>;
+    const newData = await request.json() as Omit<Widget, 'id' | 'status' | 'shows' | 'conversion'>;
     const newWidget: Widget = {
       id: `wdg_${Date.now()}`,
-      ...newData
+      status: 'inactive',
+      shows: 0,
+      conversion: 0,
+      ...newData,
     };
     widgets.push(newWidget);
     await delay(500);

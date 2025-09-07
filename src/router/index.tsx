@@ -5,7 +5,9 @@ import { RootLayout } from '@/pages/_layouts/RootLayout';
 import { CampaignsLayout } from '@/pages/campaigns/_layout';
 import { SettingsLayout } from '@/pages/settings/_layout';
 import { CustomersLayout } from '@/pages/customers/_layout';
+import { PersonalizationLayout } from '@/pages/personalization/_layout';
 import { TemplateEditorPage } from '@/pages/campaigns/TemplateEditorPage';
+import { WidgetEditorPage } from '@/pages/personalization/WidgetEditorPage';
 import { EventFeedPage } from '@/pages/events/EventFeedPage';
 
 // Pages
@@ -17,6 +19,7 @@ import { ScenariosPage } from '@/pages/campaigns/ScenariosPage';
 import { ScenarioBuilderPage } from '@/pages/campaigns/ScenarioBuilderPage';
 import { TemplatesPage } from '@/pages/campaigns/TemplatesPage';
 import { WidgetsPage } from '@/pages/personalization/WidgetsPage';
+import { RecommendationsPage } from '@/pages/personalization/RecommendationsPage';
 import { ProfilePage } from '@/pages/settings/ProfilePage';
 import { TeamPage } from '@/pages/settings/TeamPage';
 import { InstallationPage } from '@/pages/settings/InstallationPage';
@@ -62,9 +65,17 @@ export const router = createBrowserRouter([
       // Роут для конструктора остается на верхнем уровне, т.к. он не имеет SubNav
       { path: 'campaigns/builder/:id', element: <ScenarioBuilderPage /> },
 
-      // Персонализация
-      { path: 'personalization', element: <Navigate to="/personalization/widgets" replace /> },
-      { path: 'personalization/widgets', element: <WidgetsPage /> },
+      // Персонализация (ИСПРАВЛЕННАЯ СТРУКТУРА)
+      {
+        path: 'personalization',
+        element: <PersonalizationLayout />,
+        children: [
+          { index: true, element: <Navigate to="/personalization/widgets" replace /> },
+          { path: 'widgets', element: <WidgetsPage /> },
+          { path: 'widgets/:widgetId', element: <WidgetEditorPage /> }, // <-- Редактор теперь ВНУТРИ layout
+          { path: 'recommendations', element: <RecommendationsPage /> },
+        ],
+      },
 
       // Настройки (НОВАЯ СТРУКТУРА)
       {

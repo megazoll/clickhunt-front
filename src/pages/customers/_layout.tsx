@@ -38,7 +38,7 @@ export function CustomersLayout() {
         <SubNav navItems={customersNavItems} />
       )}
 
-      <main>
+      <main className="mt-6">
         <Outlet />
       </main>
     </>
