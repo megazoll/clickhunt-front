@@ -1,0 +1,175 @@
+import { http, HttpResponse, delay } from 'msw';
+import type { Widget, Template } from '@/api/types';
+import {
+  kpiData,
+  funnelData,
+  topCampaigns,
+  segmentActivity,
+  customers,
+  customerProfile,
+  segments,
+  scenarios,
+  templates,
+  widgets,
+  sites
+} from './db';
+
+const API_BASE = '/api';
+
+export const handlers = [
+  // ==================== DASHBOARD ====================
+  http.get(`${API_BASE}/dashboard/kpi`, async () => {
+    await delay(300); // Симуляция задержки сети
+    return HttpResponse.json(kpiData);
+  }),
+
+  http.get(`${API_BASE}/dashboard/funnel`, async () => {
+    await delay(500);
+    return HttpResponse.json(funnelData);
+  }),
+
+  http.get(`${API_BASE}/dashboard/top-campaigns`, async () => {
+    await delay(400);
+    return HttpResponse.json(topCampaigns);
+  }),
+
+  http.get(`${API_BASE}/dashboard/segment-activity`, async () => {
+    await delay(600);
+    return HttpResponse.json(segmentActivity);
+  }),
+
+  // ==================== CUSTOMERS ====================
+  http.get(`${API_BASE}/customers`, async ({ request }) => {
+    const url = new URL(request.url);
+    const page = parseInt(url.searchParams.get('page') || '1', 10);
+    const limit = parseInt(url.searchParams.get('limit') || '15', 10);
+    const search = url.searchParams.get('search') || '';
+
+    let filteredCustomers = customers;
+    if (search) {
+        filteredCustomers = customers.filter(c => c.email.includes(search.toLowerCase()));
+    }
+
+    const paginatedCustomers = filteredCustomers.slice((page - 1) * limit, page * limit);
+
+    await delay(500);
+    return HttpResponse.json({
+        data: paginatedCustomers,
+        total: filteredCustomers.length
+    });
+  }),
+
+  http.get(`${API_BASE}/customers/:id`, async () => {
+    await delay(400);
+    return HttpResponse.json(customerProfile);
+  }),
+
+  // ==================== SEGMENTS ====================
+  http.get(`${API_BASE}/segments`, async () => {
+    await delay(200);
+    return HttpResponse.json(segments);
+  }),
+
+  // ==================== CAMPAIGNS ====================
+  http.get(`${API_BASE}/campaigns/scenarios`, async () => {
+    await delay(300);
+    return HttpResponse.json(scenarios);
+  }),
+
+  http.put(`${API_BASE}/campaigns/scenarios/:id`, async ({ request, params }) => {
+    const { id } = params;
+    const body = await request.json() as { status: 'active' | 'paused' };
+
+    const scenarioIndex = scenarios.findIndex(s => s.id === id);
+    if (scenarioIndex !== -1) {
+      scenarios[scenarioIndex].status = body.status;
+      return HttpResponse.json(scenarios[scenarioIndex]);
+    }
+    return new HttpResponse(null, { status: 404 });
+  }),
+
+  // ==================== TEMPLATES ====================
+  http.get(`${API_BASE}/campaigns/templates`, async () => {
+    await delay(200);
+    return HttpResponse.json(templates);
+  }),
+
+  http.get(`${API_BASE}/campaigns/templates/:templateId`, async ({ params }) => {
+    const { templateId } = params;
+    const template = templates.find(t => t.id === templateId);
+    if (!template) return new HttpResponse(null, { status: 404 });
+    await delay(300);
+    return HttpResponse.json(template);
+  }),
+
+  http.put(`${API_BASE}/campaigns/templates/:templateId`, async ({ request, params }) => {
+    const { templateId } = params;
+    const updatedData = await request.json() as Template;
+    const templateIndex = templates.findIndex(t => t.id === templateId);
+    if (templateIndex === -1) {
+      return new HttpResponse(null, { status: 404 });
+    }
+    templates[templateIndex] = { ...templates[templateIndex], ...updatedData };
+    await delay(500);
+    return HttpResponse.json(templates[templateIndex]);
+  }),
+
+  http.post(`${API_BASE}/campaigns/templates`, async ({ request }) => {
+    const newData = await request.json() as Omit<Template, 'id'>;
+    const newTemplate: Template = {
+      id: `tpl_${Date.now()}`,
+      ...newData
+    };
+    templates.push(newTemplate);
+    await delay(500);
+    return HttpResponse.json(newTemplate, { status: 201 });
+  }),
+
+  // ==================== PERSONALIZATION ====================
+  http.get(`${API_BASE}/personalization/widgets`, async () => {
+    await delay(250);
+    return HttpResponse.json(widgets);
+  }),
+
+  // Получение одного виджета по ID
+  http.get(`${API_BASE}/personalization/widgets/:widgetId`, async ({ params }) => {
+    const { widgetId } = params;
+    const widget = widgets.find(w => w.id === widgetId);
+    if (!widget) {
+      return new HttpResponse(null, { status: 404 });
+    }
+    await delay(300);
+    return HttpResponse.json(widget);
+  }),
+
+  // Обновление виджета
+  http.put(`${API_BASE}/personalization/widgets/:widgetId`, async ({ request, params }) => {
+    const { widgetId } = params;
+    const updatedData = await request.json() as Widget;
+    const widgetIndex = widgets.findIndex(w => w.id === widgetId);
+    if (widgetIndex === -1) {
+      return new HttpResponse(null, { status: 404 });
+    }
+    widgets[widgetIndex] = { ...widgets[widgetIndex], ...updatedData };
+    await delay(500);
+    return HttpResponse.json(widgets[widgetIndex]);
+  }),
+
+  // Создание нового виджета
+  http.post(`${API_BASE}/personalization/widgets`, async ({ request }) => {
+    const newData = await request.json() as Omit<Widget, 'id'>;
+    const newWidget: Widget = {
+      id: `wdg_${Date.now()}`,
+      ...newData
+    };
+    widgets.push(newWidget);
+    await delay(500);
+    return HttpResponse.json(newWidget, { status: 201 });
+  }),
+
+  // ==================== SETTINGS ====================
+  http.get(`${API_BASE}/settings/sites`, async () => {
+    await delay(150);
+    return HttpResponse.json(sites);
+  }),
+];

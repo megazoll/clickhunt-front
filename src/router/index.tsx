@@ -1,0 +1,87 @@
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+
+// Layouts
+import { RootLayout } from '@/pages/_layouts/RootLayout';
+import { CampaignsLayout } from '@/pages/campaigns/_layout';
+import { SettingsLayout } from '@/pages/settings/_layout';
+import { CustomersLayout } from '@/pages/customers/_layout';
+import { TemplateEditorPage } from '@/pages/campaigns/TemplateEditorPage';
+
+// Pages
+import { DashboardPage } from '@/pages/dashboard/DashboardPage';
+import { AllCustomersPage } from '@/pages/customers/AllCustomersPage';
+import { CustomerProfilePage } from '@/pages/customers/CustomerProfilePage';
+import { SegmentsPage } from '@/pages/customers/SegmentsPage';
+import { ScenariosPage } from '@/pages/campaigns/ScenariosPage';
+import { ScenarioBuilderPage } from '@/pages/campaigns/ScenarioBuilderPage';
+import { TemplatesPage } from '@/pages/campaigns/TemplatesPage';
+import { WidgetsPage } from '@/pages/personalization/WidgetsPage';
+import { ProfilePage } from '@/pages/settings/ProfilePage';
+import { TeamPage } from '@/pages/settings/TeamPage';
+import { InstallationPage } from '@/pages/settings/InstallationPage';
+import { ApiKeysPage } from '@/pages/settings/ApiKeysPage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <RootLayout />, // Основной layout с боковой панелью и хедером
+    children: [
+      // Дашборд
+      { index: true, element: <DashboardPage /> },
+
+      // Клиенты (CDP) (НОВАЯ СТРУКТУРА)
+      {
+        path: 'customers',
+        element: <CustomersLayout />,
+        children: [
+          // При переходе на /customers, показываем /customers/all
+          { index: true, element: <Navigate to="/customers/all" replace /> },
+          { path: 'all', element: <AllCustomersPage /> },
+          { path: 'segments', element: <SegmentsPage /> },
+          { path: ':id', element: <CustomerProfilePage /> }, // Профиль клиента теперь тоже внутри этого layout
+        ],
+      },
+
+      // Кампании (НОВАЯ СТРУКТУРА)
+      {
+        path: 'campaigns',
+        element: <CampaignsLayout />,
+        children: [
+          // При переходе на /campaigns, показываем /campaigns/scenarios
+          { index: true, element: <Navigate to="/campaigns/scenarios" replace /> },
+          { path: 'scenarios', element: <ScenariosPage /> },
+          { path: 'templates', element: <TemplatesPage /> },
+          { path: 'templates/:templateId', element: <TemplateEditorPage /> },
+        ],
+      },
+      // Роут для конструктора остается на верхнем уровне, т.к. он не имеет SubNav
+      { path: 'campaigns/builder/:id', element: <ScenarioBuilderPage /> },
+
+      // Персонализация
+      { path: 'personalization', element: <Navigate to="/personalization/widgets" replace /> },
+      { path: 'personalization/widgets', element: <WidgetsPage /> },
+
+      // Настройки (НОВАЯ СТРУКТУРА)
+      {
+        path: 'settings',
+        element: <SettingsLayout />,
+        children: [
+          // При переходе на /settings, показываем /settings/profile
+          { index: true, element: <Navigate to="/settings/profile" replace /> },
+          { path: 'profile', element: <ProfilePage /> },
+          { path: 'team', element: <TeamPage /> },
+          // { path: 'billing', element: <BillingPage /> }, // Закомментировано, т.к. файлы не созданы
+          { path: 'installation', element: <InstallationPage /> },
+          // { path: 'integrations', element: <IntegrationsPage /> }, // Закомментировано
+          { path: 'api-keys', element: <ApiKeysPage /> },
+        ],
+      },
+    ],
+  },
+  {
+    // Роут для обработки всех неопределенных путей (404)
+    path: '*',
+    element: <NotFoundPage />,
+  },
+]);

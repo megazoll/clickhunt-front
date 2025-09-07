@@ -1,0 +1,121 @@
+import { useEffect, useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useTemplateDetail, useSaveTemplate } from '@/api/hooks/useCampaigns';
+import { PageHeader } from '@/components/shared/PageHeader';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Loader2, Check } from 'lucide-react';
+import type { Template } from '@/api/types';
+
+// Компонент для "живого" превью
+const TemplatePreview = ({ channel, subject, body }: Partial<Template>) => {
+  if (channel === 'Email') {
+    return (
+      <div className="border rounded-lg h-full p-4">
+        <div className="text-sm text-muted-foreground mb-2">Тема: <span className="font-medium text-foreground">{subject}</span></div>
+        <iframe
+          srcDoc={body}
+          title="Email Preview"
+          className="w-full h-96 border-none rounded"
+          sandbox="allow-scripts" // Будьте осторожны с этим в продакшене
+        />
+      </div>
+    );
+  }
+  // Добавьте превью для Push и SMS по аналогии
+  return <div className="border rounded-lg h-full p-4 flex items-center justify-center text-muted-foreground">Превью для {channel}</div>;
+};
+
+export function TemplateEditorPage() {
+  const { templateId } = useParams<{ templateId: string }>();
+  const navigate = useNavigate();
+  const isNew = templateId === 'new';
+
+  const { data: initialData, isPending: isLoading } = useTemplateDetail(templateId);
+  const { mutate: saveTemplate, isPending: isSaving } = useSaveTemplate();
+
+  const [template, setTemplate] = useState<Partial<Template>>({
+    name: '',
+    channel: 'Email',
+    subject: '',
+    body: ''
+  });
+
+  useEffect(() => {
+    if (initialData) setTemplate(initialData);
+  }, [initialData]);
+
+  const handleSave = () => {
+    saveTemplate(template, {
+      onSuccess: () => navigate('/campaigns/templates')
+    });
+  };
+
+  const setField = (field: keyof Template, value: string) => {
+    setTemplate(prev => ({ ...prev, [field]: value }));
+  };
+
+  if (isLoading) return <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin"/></div>;
+
+  return (
+    <>
+      <PageHeader title={isNew ? 'Новый шаблон' : 'Редактирование шаблона'}>
+        <Button onClick={handleSave} disabled={isSaving}>
+          {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
+          Сохранить
+        </Button>
+      </PageHeader>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        {/* Левая панель: Настройки */}
+        <div className="space-y-6">
+          <Card>
+            <CardHeader><CardTitle>Настройки шаблона</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label>Канал</Label>
+                <Tabs value={template.channel} onValueChange={(v) => setField('channel', v)} className="w-full mt-1">
+                  <TabsList>
+                    <TabsTrigger value="Email">Email</TabsTrigger>
+                    <TabsTrigger value="Push">Push</TabsTrigger>
+                    <TabsTrigger value="SMS">SMS</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
+              <div>
+                <Label>Внутреннее название</Label>
+                <Input value={template.name} onChange={e => setField('name', e.target.value)} />
+              </div>
+              {template.channel === 'Email' && (
+                <div>
+                  <Label>Тема письма</Label>
+                  <Input value={template.subject} onChange={e => setField('subject', e.target.value)} />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader><CardTitle>Содержимое</CardTitle></CardHeader>
+            <CardContent>
+              <Textarea
+                placeholder="Введите HTML для Email или текст для Push/SMS..."
+                value={template.body}
+                onChange={e => setField('body', e.target.value)}
+                className="h-64"
+              />
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Правая панель: Превью */}
+        <div>
+          <TemplatePreview {...template} />
+        </div>
+      </div>
+    </>
+  );
+}

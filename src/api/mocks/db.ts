@@ -1,0 +1,199 @@
+import type {
+  Customer,
+  CustomerProfile,
+  FunnelDataPoint,
+  KpiCardData,
+  Scenario,
+  Segment,
+  SegmentActivity,
+  Site,
+  Template,
+  TopCampaign,
+  Widget
+} from '@/api/types';
+import { faker } from '@faker-js/faker'; // Для генерации более реалистичных данных можно использовать faker.js
+
+// =================================================================
+// 📊 ДАННЫЕ ДЛЯ ДАШБОРДА
+// =================================================================
+
+export const kpiData: KpiCardData[] = [
+  { id: '1', title: 'Доход от кампаний', value: '₽145,830', change: 12.5, period: 'за 30 дней' },
+  { id: '2', title: 'Новые контакты', value: '3,248', change: 8.2, period: 'за 30 дней' },
+  { id: '3', title: 'Коэффициент конверсии', value: '4.72%', change: -1.1, period: 'за 30 дней' },
+  { id: '4', title: 'Активные кампании', value: '12', change: 0, period: 'всего' },
+];
+
+export const funnelData: FunnelDataPoint[] = [
+    { date: '01/08', newContacts: 120, activatedUsers: 80, conversions: 40 },
+    { date: '02/08', newContacts: 150, activatedUsers: 95, conversions: 55 },
+    { date: '03/08', newContacts: 135, activatedUsers: 90, conversions: 50 },
+    { date: '04/08', newContacts: 160, activatedUsers: 110, conversions: 65 },
+    { date: '05/08', newContacts: 155, activatedUsers: 105, conversions: 60 },
+    { date: '06/08', newContacts: 180, activatedUsers: 120, conversions: 75 },
+    { date: '07/08', newContacts: 210, activatedUsers: 150, conversions: 90 },
+];
+
+export const topCampaigns: TopCampaign[] = [
+    { id: 'c1', name: 'Брошенная корзина (Высокий чек)', sent: 8900, clicks: 2500, conversion: 15.4 },
+    { id: 'c2', name: 'Приветственная серия для новичков', sent: 15200, clicks: 3500, conversion: 12.1 },
+    { id: 'c3', name: 'Реактивация "спящих"', sent: 4500, clicks: 500, conversion: 4.2 },
+    { id: 'c4', name: 'Скидка 15% на вторую покупку', sent: 6200, clicks: 1200, conversion: 8.9 },
+];
+
+export const segmentActivity: SegmentActivity[] = [
+  { name: 'VIP Клиенты', value: 1250 },
+  { name: 'Новички', value: 8430 },
+  { name: 'Вероятен отток', value: 450 },
+  { name: 'Лояльные', value: 4500 },
+  { name: 'Недавние покупки', value: 2300 },
+];
+
+// =================================================================
+// 👥 ДАННЫЕ ДЛЯ КЛИЕНТОВ (CDP)
+// =================================================================
+
+export const customers: Customer[] = Array.from({ length: 150 }, (_, i) => ({
+  id: `cust_${i + 1}`,
+  email: `customer${i + 1}@example.com`,
+  name: `Иван Иванов ${i + 1}`,
+  segments: i % 5 === 0 ? ['VIP', 'Активные'] : ['Новички'],
+  ltv: Math.floor(Math.random() * 50000),
+  status: i % 10 === 0 ? 'Отток' : 'Активен',
+  lastActivity: new Date(Date.now() - Math.random() * 1e10).toISOString(),
+}));
+
+export const customerProfile: CustomerProfile = {
+  id: 'cust_1',
+  name: 'Анастасия Петрова',
+  email: 'a.petrova@company.com',
+  avatarUrl: `https://i.pravatar.cc/150?u=a.petrova@company.com`,
+  firstSeen: '2024-05-10T10:00:00Z',
+  ltv: 78500,
+  segments: ['VIP', 'Лояльные', 'ИИ-сегмент: Вероятен отток'],
+  properties: [
+    { key: "Город", value: "Москва" },
+    { key: "Total Spent", value: "₽78,500" },
+    { key: "Last Order Date", value: "2025-08-25" },
+  ],
+  timeline: [
+    { type: 'purchase', title: 'Покупка на ₽12,500', time: '2 дня назад', icon: 'ShoppingCart' },
+    { type: 'email_open', title: 'Открыл письмо "Скидки на новую коллекцию"', time: '3 дня назад', icon: 'MailOpen' },
+    { type: 'page_view', title: 'Посетил страницу "Контакты"', time: '3 дня назад', icon: 'Eye' },
+    { type: 'abandoned_cart', title: 'Бросил корзину с 2 товарами', time: '7 дней назад', icon: 'ArchiveX' },
+  ]
+};
+
+export const segments: Segment[] = [
+    { id: 'seg_1', name: 'VIP Клиенты', userCount: 1250, growth: 5.2, type: 'Динамический' },
+    { id: 'seg_2', name: 'Новички (последние 30 дней)', userCount: 8430, growth: 15.1, type: 'Динамический' },
+    { id: 'seg_3', name: 'ИИ: Вероятен отток', userCount: 450, growth: -2.0, type: 'ИИ-сегмент' },
+    { id: 'seg_4', name: 'Лояльные (больше 5 покупок)', userCount: 4500, growth: 3.5, type: 'Динамический' },
+];
+
+// =================================================================
+// 🚀 ДАННЫЕ ДЛЯ КАМПАНИЙ
+// =================================================================
+
+export const scenarios: Scenario[] = [
+    { id: 'sc_1', name: 'Приветственная серия для новичков', status: 'active', trigger: 'Регистрация', sent: 15200, opens: 45, clicks: 12, conversion: 3.1 },
+    { id: 'sc_2', name: 'Брошенная корзина', status: 'active', trigger: 'Бросил корзину', sent: 8900, opens: 65, clicks: 25, conversion: 8.5 },
+    { id: 'sc_3', name: 'Реактивация "спящих"', status: 'paused', trigger: 'Неактивен 90 дней', sent: 4500, opens: 21, clicks: 5, conversion: 1.2 },
+    { id: 'sc_4', name: 'Промо "Черная пятница"', status: 'draft', trigger: 'Сегмент "Все"', sent: 0, opens: 0, clicks: 0, conversion: 0 },
+];
+
+// =================================================================
+// 📧 ДАННЫЕ ДЛЯ ШАБЛОНОВ
+// =================================================================
+
+export const templates: Template[] = [
+  {
+    id: 'tpl_1',
+    name: "Приветственное письмо",
+    channel: "Email",
+    subject: "Добро пожаловать в ClickHunt!",
+    body: `<h1>Добро пожаловать, {{ contact.name }}!</h1><p>Спасибо за регистрацию. Мы рады видеть вас здесь.</p><a href="#">Перейти в личный кабинет</a>`
+  },
+  {
+    id: 'tpl_2',
+    name: "Промо-акция",
+    channel: "Push",
+    body: `🔥 Скидки до 50%! Только сегодня, не пропустите!`
+  },
+  {
+    id: 'tpl_3',
+    name: "Подтверждение заказа",
+    channel: "SMS",
+    body: `Ваш заказ #{{ order.id }} принят и будет доставлен в течение 3 дней.`
+  },
+];
+
+// =================================================================
+// ✨ ДАННЫЕ ДЛЯ ПЕРСОНАЛИЗАЦИИ
+// =================================================================
+
+export const widgets: Widget[] = [
+    {
+      id: 'wdg_1',
+      name: 'Попап со скидкой 10% для новичков',
+      type: 'Попап',
+      status: 'active',
+      shows: 25800,
+      conversion: 7.8,
+      content: {
+        title: 'Скидка 10% на первый заказ!',
+        text: 'Подпишитесь на нашу рассылку и получите промокод.',
+        buttonText: 'Получить скидку',
+      },
+      appearance: {
+        backgroundColor: '#ffffff',
+        textColor: '#111827',
+        buttonColor: '#4f46e5',
+      }
+    },
+    {
+      id: 'wdg_2',
+      name: 'Баннер "Черная пятница"',
+      type: 'Баннер',
+      status: 'inactive',
+      shows: 150000,
+      conversion: 15.2,
+      content: {
+        title: 'Черная пятница!',
+        text: 'Скидки до 70% на всю коллекцию.',
+        buttonText: 'Смотреть акции',
+      },
+      appearance: {
+        backgroundColor: '#1f2937',
+        textColor: '#ffffff',
+        buttonColor: '#dc2626',
+      }
+    },
+    {
+      id: 'wdg_3',
+      name: 'Нижний баннер "Подписка"',
+      type: 'Баннер',
+      status: 'active',
+      shows: 120500,
+      conversion: 3.1,
+      content: {
+        title: 'Подпишитесь на новости',
+        text: 'Получайте первыми информацию о новых коллекциях.',
+        buttonText: 'Подписаться',
+      },
+      appearance: {
+        backgroundColor: '#f3f4f6',
+        textColor: '#374151',
+        buttonColor: '#059669',
+      }
+    },
+];
+
+// =================================================================
+// ⚙️ ДАННЫЕ ДЛЯ НАСТРОЕК
+// =================================================================
+
+export const sites: Site[] = [
+    { id: 'site_1', name: 'Основной интернет-магазин', url: 'https://my-shop.com', status: 'receiving_data' },
+    { id: 'site_2', name: 'Лендинг "Новая коллекция"', url: 'https://promo.my-shop.com', status: 'waiting_for_data' },
+];
