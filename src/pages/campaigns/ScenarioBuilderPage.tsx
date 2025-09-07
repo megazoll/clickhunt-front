@@ -4,6 +4,7 @@ import ReactFlow, {
   MiniMap,
   Controls,
   Background,
+  BackgroundVariant,
   addEdge,
   useNodesState,
   useEdgesState,
@@ -50,7 +51,7 @@ const DraggableNode = ({ type, label, icon: Icon }: { type: string; label: strin
 
 export function ScenarioBuilderPage() {
   const { id } = useParams(); // 'new' или ID сценария
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
+  const [nodes, , onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const [selectedNode, setSelectedNode] = useState<any>(null);
 
@@ -102,7 +103,7 @@ export function ScenarioBuilderPage() {
           >
             <Controls />
             <MiniMap />
-            <Background variant="dots" gap={12} size={1} />
+            <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
           </ReactFlow>
         </main>
 

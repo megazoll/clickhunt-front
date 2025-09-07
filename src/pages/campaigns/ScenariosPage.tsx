@@ -1,13 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { useScenarios, useUpdateScenarioStatus } from '@/api/hooks/useCampaigns';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Rocket, Loader2 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { formatCurrency } from '@/lib/utils'; // Пример использования утилиты
 
 export function ScenariosPage() {
   const navigate = useNavigate();

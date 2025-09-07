@@ -1,4 +1,4 @@
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { SubNav } from '@/components/shared/SubNav';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,6 @@ const customersNavItems = [
 ];
 
 export function CustomersLayout() {
-  const navigate = useNavigate();
   const location = useLocation();
 
   // Показываем кнопку "Создать" в зависимости от текущей страницы

@@ -1,8 +1,6 @@
 import { useSegments } from '@/api/hooks/useCustomers';
 import { EmptyState } from '@/components/shared/EmptyState';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Users, Loader2, ArrowUp, ArrowDown, BrainCircuit } from 'lucide-react';
 import { cn } from '@/lib/utils';
 

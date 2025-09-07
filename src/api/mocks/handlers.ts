@@ -11,7 +11,8 @@ import {
   scenarios,
   templates,
   widgets,
-  sites
+  sites,
+  events
 } from './db';
 
 const API_BASE = '/api';
@@ -171,5 +172,49 @@ export const handlers = [
   http.get(`${API_BASE}/settings/sites`, async () => {
     await delay(150);
     return HttpResponse.json(sites);
+  }),
+
+  // ==================== AI ASSISTANT ====================
+  http.post(`${API_BASE}/ai/generate-template`, async ({ request }) => {
+    const { prompt, channel } = await request.json() as { prompt: string, channel: string };
+
+    // Симулируем "думающий" AI
+    await delay(1500);
+
+    // В реальном приложении здесь был бы запрос к OpenAI, Gemini и т.д.
+    // Мы вернем заранее заготовленный ответ на основе канала.
+    if (channel === 'Email') {
+      return HttpResponse.json({
+        subject: `Специальное предложение для вас!`,
+        body: `<h1>Здравствуйте!</h1><p>Мы заметили ваш интерес и подготовили нечто особенное. ${prompt}.</p><p>С наилучшими пожеланиями,<br>Команда ClickHunt</p>`,
+      });
+    }
+
+    return HttpResponse.json({
+        subject: null,
+        body: `Здравствуйте! Мы подготовили для вас специальное предложение. ${prompt}. Воспользуйтесь им прямо сейчас!`,
+    });
+  }),
+
+  // ==================== EVENTS ====================
+  http.get(`${API_BASE}/events`, async ({ request }) => {
+    const url = new URL(request.url);
+    const type = url.searchParams.get('type');
+    const siteId = url.searchParams.get('siteId');
+
+    let filteredEvents = events;
+
+    if (type) {
+      filteredEvents = filteredEvents.filter(e => e.type === type);
+    }
+    if (siteId) {
+      filteredEvents = filteredEvents.filter(e => e.siteId === siteId);
+    }
+
+    // Сортируем по дате, самые новые сверху
+    filteredEvents.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+    await delay(500);
+    return HttpResponse.json({ data: filteredEvents.slice(0, 50), total: filteredEvents.length });
   }),
 ];

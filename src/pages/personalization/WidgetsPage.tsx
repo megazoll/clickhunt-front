@@ -1,16 +1,14 @@
-import { useNavigate } from 'react-router-dom';
 import { useWidgets } from '@/api/hooks/usePersonalization'; // Предполагаем, что этот хук создан
 import { PageHeader } from '@/components/shared/PageHeader';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Sparkles, Loader2 } from 'lucide-react';
 
 export function WidgetsPage() {
-  const navigate = useNavigate();
   const { data: widgets, isPending } = useWidgets();
   
   const handleCreateWidget = () => {

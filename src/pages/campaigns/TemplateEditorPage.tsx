@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTemplateDetail, useSaveTemplate } from '@/api/hooks/useCampaigns';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { AiAssistant } from '@/components/shared/AiAssistant';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -59,6 +60,15 @@ export function TemplateEditorPage() {
     setTemplate(prev => ({ ...prev, [field]: value }));
   };
 
+  // Handler for AI generation
+  const handleAiGeneration = (content: { subject: string | null; body: string }) => {
+    setTemplate(prev => ({
+      ...prev,
+      subject: content.subject ?? prev.subject,
+      body: content.body,
+    }));
+  };
+
   if (isLoading) return <div className="flex justify-center items-center h-full"><Loader2 className="h-8 w-8 animate-spin"/></div>;
 
   return (
@@ -98,6 +108,10 @@ export function TemplateEditorPage() {
               )}
             </CardContent>
           </Card>
+
+          {/* AI Assistant */}
+          <AiAssistant channel={template.channel!} onGenerate={handleAiGeneration} />
+
           <Card>
             <CardHeader><CardTitle>Содержимое</CardTitle></CardHeader>
             <CardContent>

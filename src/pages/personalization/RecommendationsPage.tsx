@@ -2,7 +2,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, ShoppingBasket, BrainCircuit, BarChart2 } from "lucide-react";
+import { ShoppingBasket, BrainCircuit, BarChart2 } from "lucide-react";
 
 // Мокированные данные для блоков рекомендаций
 const recommendationBlocks = [

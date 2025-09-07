@@ -1,24 +1,12 @@
-// src/lib/utils.ts
-
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
 
 /**
  * Объединяет классы Tailwind CSS без конфликтов.
- * 
- * Эта функция является основой для создания гибких и переопределяемых
- * компонентов в стиле shadcn/ui.
- * 
- * @param inputs - Список классов для объединения. Могут быть строками, объектами или массивами.
- * @returns - Итоговая строка классов.
  */
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
-
-// =================================================================
-// ЗДЕСЬ МОЖНО ДОБАВЛЯТЬ ДРУГИЕ ГЛОБАЛЬНЫЕ УТИЛИТЫ
-// =================================================================
 
 /**
  * Форматирует число в денежную строку с символом рубля.
@@ -26,6 +14,7 @@ export function cn(...inputs: ClassValue[]) {
  * @returns - Строка вида "12 345 ₽".
  */
 export function formatCurrency(amount: number): string {
+  if (isNaN(amount)) return ""; // Добавим проверку на случай невалидных данных
   return new Intl.NumberFormat('ru-RU', {
     style: 'currency',
     currency: 'RUB',
@@ -40,11 +29,15 @@ export function formatCurrency(amount: number): string {
  * @returns - Строка вида "7 сентября 2025 г.".
  */
 export function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  try {
+    return new Date(dateString).toLocaleDateString('ru-RU', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  } catch (e) {
+    return ""; // Возвращаем пустую строку, если дата невалидна
+  }
 }
 
 /**
@@ -54,9 +47,14 @@ export function formatDate(dateString: string): string {
  */
 export function getInitials(name: string | null | undefined): string {
   if (!name) return '';
-  const names = name.split(' ');
-  if (names.length === 1) {
-    return names[0].charAt(0).toUpperCase();
+  const names = name.trim().split(' ');
+  if (names.length === 1 && names[0] !== '') {
+    return names[0].substring(0, 2).toUpperCase();
   }
-  return (names[0].charAt(0) + (names[names.length - 1].charAt(0) || '')).toUpperCase();
+  if (names.length > 1) {
+    const firstNameInitial = names[0].charAt(0);
+    const lastNameInitial = names[names.length - 1].charAt(0);
+    return (firstNameInitial + lastNameInitial).toUpperCase();
+  }
+  return '';
 }

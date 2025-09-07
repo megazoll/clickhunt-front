@@ -3,7 +3,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { ArrowUp, ArrowDown } from 'lucide-react';
-import { TinyAreaChart } from './TinyAreaChart'; // Пример вложенного компонента
 
 interface KpiCardProps {
   title: string;
@@ -40,10 +39,6 @@ export function KpiCard({ title, value, change, period }: KpiCardProps) {
           </span>
           <span className='ml-1'> {period}</span>
         </div>
-        {/* Здесь можно было бы вставить микро-график, если бы были данные */}
-        {/* <div className="h-10 mt-2">
-            <TinyAreaChart data={trendData} positive={isPositive} />
-        </div> */}
       </CardContent>
     </Card>
   );

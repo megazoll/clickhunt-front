@@ -3,10 +3,9 @@ import { useCustomerProfile } from '@/api/hooks/useCustomers';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { Loader2, ShoppingCart, MailOpen, Eye, ArchiveX, User, Calendar, DollarSign } from 'lucide-react';
+import { Loader2, ShoppingCart, MailOpen, Eye, ArchiveX, Calendar, DollarSign } from 'lucide-react';
 import { getInitials, formatCurrency, formatDate } from '@/lib/utils';
-import type { Icon as LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 // Карта для динамического рендеринга иконок в ленте событий
 const iconMap: { [key: string]: LucideIcon } = {

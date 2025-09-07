@@ -18,7 +18,7 @@ export function CampaignsLayout() {
       return <Button onClick={() => navigate('/campaigns/builder/new')}>+ Создать сценарий</Button>;
     }
     if (location.pathname.includes('templates')) {
-      return <Button>+ Создать шаблон</Button>;
+      return <Button onClick={() => navigate('/campaigns/templates/new')}>+ Создать шаблон</Button>;
     }
     return null;
   };

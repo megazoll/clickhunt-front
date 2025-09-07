@@ -6,6 +6,7 @@ import { CampaignsLayout } from '@/pages/campaigns/_layout';
 import { SettingsLayout } from '@/pages/settings/_layout';
 import { CustomersLayout } from '@/pages/customers/_layout';
 import { TemplateEditorPage } from '@/pages/campaigns/TemplateEditorPage';
+import { EventFeedPage } from '@/pages/events/EventFeedPage';
 
 // Pages
 import { DashboardPage } from '@/pages/dashboard/DashboardPage';
@@ -29,6 +30,9 @@ export const router = createBrowserRouter([
     children: [
       // Дашборд
       { index: true, element: <DashboardPage /> },
+
+      // События
+      { path: 'events', element: <EventFeedPage /> },
 
       // Клиенты (CDP) (НОВАЯ СТРУКТУРА)
       {

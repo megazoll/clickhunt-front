@@ -1,4 +1,5 @@
 import type {
+  AppEvent,
   Customer,
   CustomerProfile,
   FunnelDataPoint,
@@ -11,7 +12,6 @@ import type {
   TopCampaign,
   Widget
 } from '@/api/types';
-import { faker } from '@faker-js/faker'; // Для генерации более реалистичных данных можно использовать faker.js
 
 // =================================================================
 // 📊 ДАННЫЕ ДЛЯ ДАШБОРДА
@@ -197,3 +197,28 @@ export const sites: Site[] = [
     { id: 'site_1', name: 'Основной интернет-магазин', url: 'https://my-shop.com', status: 'receiving_data' },
     { id: 'site_2', name: 'Лендинг "Новая коллекция"', url: 'https://promo.my-shop.com', status: 'waiting_for_data' },
 ];
+
+// =================================================================
+// 📊 ДАННЫЕ ДЛЯ СОБЫТИЙ
+// =================================================================
+
+export const events: AppEvent[] = Array.from({ length: 200 }, (_, i) => {
+  const types: AppEvent['type'][] = ['page_view', 'purchase', 'add_to_cart', 'custom_event'];
+  const type = types[i % 4];
+  const names = {
+    page_view: 'Посещение страницы',
+    purchase: 'Покупка',
+    add_to_cart: 'Добавление в корзину',
+    custom_event: 'Заказ обратного звонка'
+  };
+
+  return {
+    id: `evt_${i + 1}`,
+    type: type,
+    name: names[type],
+    customerEmail: `customer${(i % 20) + 1}@example.com`,
+    siteId: i % 2 === 0 ? 'site_1' : 'site_2',
+    timestamp: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString(),
+    details: type === 'page_view' ? { url: '/products/shoes' } : { amount: (i+1)*100 }
+  };
+});
