@@ -140,33 +140,51 @@ export const widgets: Widget[] = [
       status: 'active',
       shows: 25800,
       conversion: 7.8,
-      content: {
-        title: 'Скидка 10% на первый заказ!',
-        text: 'Подпишитесь на нашу рассылку и получите промокод.',
-        buttonText: 'Получить скидку',
-      },
+      content: [
+        {
+          id: 'opt_1',
+          title: 'Скидка 10% на первый заказ!',
+          text: 'Подпишитесь на нашу рассылку и получите промокод.',
+          buttonText: 'Получить скидку',
+        }
+      ],
+      contentMode: 'standard',
       appearance: {
         backgroundColor: '#ffffff',
         textColor: '#111827',
         buttonColor: '#4f46e5',
+      },
+      displayRules: {
+        targetingMode: 'manual',
+        targetSegmentId: 'seg_2', // ID сегмента "Новички"
+        triggerMode: 'manual',
+        trigger: 'exit_intent',
+        triggerValue: 0
       }
     },
     {
       id: 'wdg_2',
-      name: 'Баннер "Черная пятница"',
+      name: 'Баннер "Черная пятница" (AI Optimized)',
       type: 'Баннер',
-      status: 'inactive',
+      status: 'active',
       shows: 150000,
-      conversion: 15.2,
-      content: {
-        title: 'Черная пятница!',
-        text: 'Скидки до 70% на всю коллекцию.',
-        buttonText: 'Смотреть акции',
-      },
+      conversion: 18.2, // AI дает лучшие результаты :)
+      content: [
+        { id: 'opt_1', title: 'Черная Пятница уже здесь!', text: 'Максимальные скидки года.', buttonText: 'К покупкам!'},
+        { id: 'opt_2', title: 'Ваши персональные скидки!', text: 'Мы подобрали лучшее для вас.', buttonText: 'Посмотреть'},
+      ],
+      contentMode: 'ai_personalized',
       appearance: {
-        backgroundColor: '#1f2937',
+        backgroundColor: '#111827',
         textColor: '#ffffff',
-        buttonColor: '#dc2626',
+        buttonColor: '#f59e0b',
+      },
+      displayRules: {
+        targetingMode: 'ai_optimized',
+        targetSegmentId: null,
+        triggerMode: 'ai_optimized',
+        trigger: 'time_on_page',
+        triggerValue: 0
       }
     },
     {
@@ -176,15 +194,26 @@ export const widgets: Widget[] = [
       status: 'active',
       shows: 120500,
       conversion: 3.1,
-      content: {
-        title: 'Подпишитесь на новости',
-        text: 'Получайте первыми информацию о новых коллекциях.',
-        buttonText: 'Подписаться',
-      },
+      content: [
+        {
+          id: 'opt_1',
+          title: 'Подпишитесь на новости',
+          text: 'Получайте первыми информацию о новых коллекциях.',
+          buttonText: 'Подписаться',
+        }
+      ],
+      contentMode: 'standard',
       appearance: {
         backgroundColor: '#f3f4f6',
         textColor: '#374151',
         buttonColor: '#059669',
+      },
+      displayRules: {
+        targetingMode: 'manual',
+        targetSegmentId: null, // Показываем всем
+        triggerMode: 'manual',
+        trigger: 'scroll_depth',
+        triggerValue: 50 // При прокрутке 50% страницы
       }
     },
 ];

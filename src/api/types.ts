@@ -142,6 +142,16 @@ export interface Template {
 // =================================================================
 
 /**
+ * Вариант контента для одного виджета (для A/B тестов и ИИ-персонализации)
+ */
+export interface WidgetContentOption {
+  id: string; // e.g., "opt_1", "opt_2"
+  title: string;
+  text: string;
+  buttonText: string;
+}
+
+/**
  * Данные для виджета (попапа, баннера) в таблице.
  */
 export interface Widget {
@@ -150,16 +160,27 @@ export interface Widget {
   type: 'Попап' | 'Баннер';
   status: 'active' | 'inactive';
   shows: number;
-  conversion: number; // В процентах
-  content: {
-    title: string;
-    text: string;
-    buttonText: string;
-  };
+  conversion: number;
+
+  // Контент теперь - массив вариантов
+  content: WidgetContentOption[];
+  // Режим работы с контентом
+  contentMode: 'standard' | 'ai_personalized' | 'ab_test';
+
   appearance: {
     backgroundColor: string;
     textColor: string;
     buttonColor: string;
+  };
+
+  // Обновленные правила показа с режимами
+  displayRules: {
+    targetingMode: 'manual' | 'ai_optimized';
+    targetSegmentId: string | null; // Используется только в режиме manual
+
+    triggerMode: 'manual' | 'ai_optimized';
+    trigger: 'exit_intent' | 'time_on_page' | 'scroll_depth'; // Используется только в режиме manual
+    triggerValue: number; // Используется только в режиме manual
   };
 }
 
