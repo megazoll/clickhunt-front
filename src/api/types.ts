@@ -269,3 +269,43 @@ export interface SmartSignal {
   relatedUserCount: number; // Сколько пользователей затронуто
   timestamp: string; // ISO Date string
 }
+
+/**
+ * Тип для "Следующего лучшего действия", предложенного ИИ.
+ */
+export interface NextBestAction {
+  actionType: 'send_email' | 'add_to_scenario' | 'show_widget' | 'no_action';
+  title: string; // Заголовок, например "Отправить персональное письмо"
+  description: string; // Почему ИИ рекомендует это действие
+  confidence: number; // Уверенность ИИ в успехе (0-100%)
+  predictedOutcome: string; // Что произойдет, например "Вероятность покупки +30%"
+  actionParams: { // Параметры для выполнения действия
+    templateId?: string;
+    scenarioId?: string;
+    widgetId?: string;
+  };
+}
+
+/**
+ * Тип для прогноза результатов сценария.
+ */
+export interface ScenarioPrediction {
+  // Ключевые метрики
+  estimatedReach: number; // Сколько пользователей войдет в сценарий
+  estimatedConversions: number;
+  estimatedRevenue: number; // В рублях
+
+  // Побочные эффекты
+  estimatedUnsubscribes: number;
+
+  // Текстовый инсайт от ИИ
+  insight: string;
+}
+
+/**
+ * Тип для результата анализа темы письма.
+ */
+export interface SubjectAnalysis {
+  score: number; // Оценка от 0 до 100
+  suggestions: string[]; // Массив текстовых рекомендаций
+}

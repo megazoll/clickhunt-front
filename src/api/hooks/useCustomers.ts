@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import type { Customer, CustomerProfile, PaginatedResponse, Segment } from '@/api/types';
+import type { Customer, CustomerProfile, PaginatedResponse, Segment, NextBestAction } from '@/api/types';
 
 interface GetCustomersParams {
   page?: number;
@@ -49,4 +49,19 @@ export const useSegments = () => {
             return data;
         }
     });
+};
+
+/**
+ * Получает "Следующее лучшее действие" для конкретного клиента.
+ */
+export const useNextBestAction = (customerId: string | undefined) => {
+  return useQuery({
+    queryKey: ['customers', 'nba', customerId],
+    queryFn: async (): Promise<NextBestAction> => {
+      if (!customerId) throw new Error("Customer ID is required");
+      const { data } = await axios.get(`/api/customers/${customerId}/next-best-action`);
+      return data;
+    },
+    enabled: !!customerId,
+  });
 };

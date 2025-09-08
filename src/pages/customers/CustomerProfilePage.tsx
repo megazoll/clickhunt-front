@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, ShoppingCart, MailOpen, Eye, ArchiveX, Calendar, DollarSign } from 'lucide-react';
 import { getInitials, formatCurrency, formatDate } from '@/lib/utils';
 import { PredictionCard } from '@/components/shared/PredictionCard';
+import { NextBestActionCard } from '@/components/shared/NextBestActionCard';
 import type { LucideIcon } from 'lucide-react';
 
 // Карта для динамического рендеринга иконок в ленте событий
@@ -66,8 +67,11 @@ export function CustomerProfilePage() {
         <PredictionCard predictions={profile.predictions} />
       </div>
 
-      {/* Правая колонка: Лента событий */}
-      <div className="lg:col-span-2">
+      {/* Правая колонка: Лента событий и NBA */}
+      <div className="lg:col-span-2 space-y-6">
+        {/* ▼▼▼ НОВАЯ КАРТОЧКА NEXT BEST ACTION ▼▼▼ */}
+        <NextBestActionCard customerId={id || ''} />
+
         <Card>
           <CardHeader>
             <CardTitle>Лента событий</CardTitle>

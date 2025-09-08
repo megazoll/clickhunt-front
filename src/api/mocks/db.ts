@@ -6,7 +6,9 @@ import type {
   CustomerProfile,
   FunnelDataPoint,
   KpiCardData,
+  NextBestAction,
   Scenario,
+  ScenarioPrediction,
   Segment,
   SegmentActivity,
   Site,
@@ -212,7 +214,34 @@ export const scenarios: Scenario[] = [
       nodes: [{ id: 'trigger-1', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'segment', label: 'Сегмент "Все"' } }],
       edges: []
     },
-];
+  ];
+  
+  // =================================================================
+  // 🎯 ДАННЫЕ ДЛЯ NEXT BEST ACTION
+  // =================================================================
+  
+  export const nextBestActionForCustomer: NextBestAction = {
+    actionType: 'add_to_scenario',
+    title: 'Добавить в сценарий "Реактивация"',
+    description: 'Клиент не был активен 25 дней и попадает в сегмент риска оттока. Своевременное предложение может удержать его.',
+    confidence: 75,
+    predictedOutcome: 'Вероятность удержания: ~45%',
+    actionParams: {
+      scenarioId: 'sc_3',
+    },
+  };
+  
+  // =================================================================
+  // 🎯 ДАННЫЕ ДЛЯ ПРОГНОЗА СЦЕНАРИЯ
+  // =================================================================
+  
+  export const scenarioPrediction: ScenarioPrediction = {
+    estimatedReach: 8900,
+    estimatedConversions: 756,
+    estimatedRevenue: 1324000,
+    estimatedUnsubscribes: 133,
+    insight: 'Прогноз показывает высокую эффективность, но обратите внимание на потенциальный уровень отписок. Рекомендуем добавить A/B тест для темы письма, чтобы снизить негативную реакцию.',
+  };
 
 // =================================================================
 // 📧 ДАННЫЕ ДЛЯ ШАБЛОНОВ

@@ -1,5 +1,6 @@
 import { http, HttpResponse, delay } from 'msw';
-import type { Widget, Template } from '@/api/types';
+import type { Widget, Template, SubjectAnalysis } from '@/api/types';
+import type { Node, Edge } from 'reactflow';
 import {
   aiInsights,
   anomalies,
@@ -15,7 +16,9 @@ import {
   templates,
   widgets,
   sites,
-  events
+  events,
+  nextBestActionForCustomer,
+  scenarioPrediction
 } from './db';
 
 const API_BASE = '/api';
@@ -246,6 +249,33 @@ export const handlers = [
     return HttpResponse.json(smartSignals);
   }),
 
+  // ==================== NEXT BEST ACTION ====================
+  // ▼▼▼ НОВЫЙ ОБРАБОТЧИК ДЛЯ NEXT BEST ACTION ▼▼▼
+  http.get(`${API_BASE}/customers/:id/next-best-action`, async () => {
+    // В реальном приложении здесь была бы сложная логика,
+    // анализирующая ID клиента и его текущее состояние.
+    // Мы просто вернем заранее заготовленный мок.
+    await delay(1200); // Симулируем сложный анализ
+    return HttpResponse.json(nextBestActionForCustomer);
+  }),
+
+  // ==================== SCENARIO PREDICTION ====================
+  // ▼▼▼ НОВЫЙ ОБРАБОТЧИК ДЛЯ ПРОГНОЗА СЦЕНАРИЯ ▼▼▼
+  http.post(`${API_BASE}/campaigns/scenarios/predict`, async ({ request }) => {
+    const { nodes } = await request.json() as { nodes: Node[], edges: Edge[] };
+
+    // В реальном приложении здесь будет сложная логика,
+    // анализирующая структуру графа и симулирующая прохождение аудитории.
+    // Мы просто вернем заранее заготовленный мок, если в сценарии есть хотя бы 2 узла.
+
+    if (nodes.length < 2) {
+      return new HttpResponse(null, { status: 400, statusText: 'Слишком простой сценарий для прогноза' });
+    }
+
+    await delay(2500); // Симулируем очень сложный анализ
+    return HttpResponse.json(scenarioPrediction);
+  }),
+
   // ==================== NLP ASSISTANT ====================
   // ▼▼▼ НОВЫЙ ОБРАБОТЧИК ДЛЯ NLP АССИСТЕНТА ▼▼▼
   http.post(`${API_BASE}/nlp/query`, async ({ request }) => {
@@ -276,5 +306,52 @@ export const handlers = [
         message: `Результат по вашему запросу "${prompt}": 42`
       }
     });
+  }),
+
+  // ==================== SUBJECT LINE ANALYSIS ====================
+  // ▼▼▼ НОВЫЙ ОБРАБОТЧИК ДЛЯ АНАЛИЗА ТЕМЫ ▼▼▼
+  http.post(`${API_BASE}/ai/analyze-subject`, async ({ request }) => {
+    const { subject } = await request.json() as { subject: string };
+
+    // В реальном приложении здесь будет сложная логика анализа
+    // (длина, стоп-слова, наличие цифр, персонализации, срочности и т.д.)
+    // Мы симулируем ее.
+    await delay(800);
+
+    let score = 50;
+    const suggestions: string[] = [];
+
+    if (subject.length < 10 || subject.length > 60) {
+      suggestions.push('Оптимальная длина темы - от 20 до 50 символов.');
+      score -= 15;
+    } else {
+      score += 10;
+    }
+
+    if (/\d/.test(subject)) { // есть цифры
+      suggestions.push('Отлично! Использование цифр (например, скидки или количества) привлекает внимание.');
+      score += 15;
+    } else {
+      suggestions.push('Попробуйте добавить цифры (например, "скидка 20%"), чтобы повысить открываемость.');
+    }
+
+    if (/{{.*}}/.test(subject)) { // есть переменные персонализации
+      suggestions.push('Супер! Персонализация значительно повышает вовлеченность.');
+      score += 20;
+    } else {
+        suggestions.push('Добавьте персонализацию (например, {{ contact.name }}), чтобы обратиться к клиенту лично.');
+    }
+
+    if (['скидка', 'распродажа', 'бесплатно'].some(word => subject.toLowerCase().includes(word))) {
+      suggestions.push('Внимание: слова вроде "скидка" могут повысить риск попадания в спам. Используйте их осторожно.');
+      score -= 10;
+    }
+
+    const analysis: SubjectAnalysis = {
+      score: Math.max(0, Math.min(100, score)),
+      suggestions,
+    };
+
+    return HttpResponse.json(analysis);
   }),
 ];

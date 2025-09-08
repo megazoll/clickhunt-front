@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import type { Scenario, Template } from '@/api/types';
+import type { Scenario, Template, ScenarioPrediction, SubjectAnalysis } from '@/api/types';
+import type { Node, Edge } from 'reactflow';
 
 /**
  * Получает список всех сценариев кампаний.
@@ -84,5 +85,30 @@ export const useSaveTemplate = () => {
         queryClient.setQueryData(['templates', 'detail', savedTemplate.id], savedTemplate);
       }
     },
+  });
+};
+
+/**
+ * Мутация для анализа темы письма с помощью ИИ.
+ */
+export const useSubjectAnalyzer = () => {
+  return useMutation({
+    mutationFn: async (subject: string): Promise<SubjectAnalysis> => {
+      const { data } = await axios.post('/api/ai/analyze-subject', { subject });
+      return data;
+    },
+  });
+};
+
+/**
+ * Мутация для получения прогноза по результатам сценария.
+ */
+export const useScenarioPrediction = () => {
+  return useMutation({
+    mutationFn: async ({ nodes, edges }: { nodes: Node[], edges: Edge[] }): Promise<ScenarioPrediction> => {
+      const { data } = await axios.post('/api/campaigns/scenarios/predict', { nodes, edges });
+      return data;
+    },
+    // onSuccess и onError можно добавить для обработки в UI
   });
 };

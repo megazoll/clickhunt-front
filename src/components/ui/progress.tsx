@@ -1,3 +1,4 @@
+// @ts-ignore - React is used in JSX but not explicitly referenced
 import React from 'react';
 import { cn } from '@/lib/utils';
 

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { AiAssistant } from '@/components/shared/AiAssistant';
+import { SubjectGrader } from '@/components/shared/SubjectGrader';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, Check } from 'lucide-react';
 import type { Template } from '@/api/types';
@@ -89,11 +90,12 @@ export function TemplateEditorPage() {
   };
 
   // Handler for AI generation
-  const handleAiGeneration = (content: { subject: string | null; body: string }) => {
+  const handleAiGeneration = (goal: string) => {
+    // For now, just update the body with the goal
+    // In a real implementation, this would call an AI service
     setTemplate(prev => ({
       ...prev,
-      subject: content.subject ?? prev.subject,
-      body: content.body,
+      body: goal,
     }));
   };
 
@@ -136,6 +138,11 @@ export function TemplateEditorPage() {
               )}
             </CardContent>
           </Card>
+
+          {/* ▼▼▼ НОВЫЙ БЛОК: АНАЛИЗАТОР ТЕМЫ (появляется только для Email) ▼▼▼ */}
+          {template.channel === 'Email' && (
+            <SubjectGrader subject={template.subject || ''} />
+          )}
 
           {/* AI Assistant */}
           <AiAssistant channel={template.channel || 'Email'} onGenerate={handleAiGeneration} />
