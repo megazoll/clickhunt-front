@@ -25,6 +25,7 @@ import { TeamPage } from '@/pages/settings/TeamPage';
 import { InstallationPage } from '@/pages/settings/InstallationPage';
 import { ApiKeysPage } from '@/pages/settings/ApiKeysPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { SignalsPage } from '@/pages/signals/SignalsPage';
 
 export const router = createBrowserRouter([
   {
@@ -33,7 +34,7 @@ export const router = createBrowserRouter([
     children: [
       // Дашборд
       { index: true, element: <DashboardPage /> },
-
+      { path: 'signals', element: <SignalsPage /> },
       // События
       { path: 'events', element: <EventFeedPage /> },
 

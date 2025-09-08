@@ -256,3 +256,16 @@ export interface AppEvent {
   timestamp: string; // ISO Date string
   details: Record<string, any>; // Дополнительные данные, например { url: '/path' }
 }
+
+/**
+ * Тип для одного "Умного Сигнала", обнаруженного ИИ.
+ */
+export interface SmartSignal {
+  id: string;
+  type: 'intent' | 'problem' | 'viral'; // Намерение, проблема, вирусный рост
+  title: string;
+  description: string;
+  recommendation: string;
+  relatedUserCount: number; // Сколько пользователей затронуто
+  timestamp: string; // ISO Date string
+}

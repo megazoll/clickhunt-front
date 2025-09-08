@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Rocket, Sparkles, Settings, BotMessageSquare, LogOut, User, Activity } from 'lucide-react';
+import { LayoutDashboard, Users, Rocket, Sparkles, Settings, BotMessageSquare, LogOut, User, Activity, BellRing } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getInitials } from '@/lib/utils';
@@ -22,6 +22,7 @@ interface NavItem {
 // Массив с навигационными элементами. Легко расширять.
 const navItems: NavItem[] = [
   { to: '/', label: 'Дашборд', icon: LayoutDashboard },
+  { to: '/signals', label: 'Сигналы', icon: BellRing },
   { to: '/events', label: 'События', icon: Activity },
   { to: '/customers', label: 'Клиенты', icon: Users },
   { to: '/campaigns', label: 'Кампании', icon: Rocket },

@@ -11,6 +11,7 @@ import {
   customerProfile,
   segments,
   scenarios,
+  smartSignals,
   templates,
   widgets,
   sites,
@@ -237,5 +238,43 @@ export const handlers = [
 
     await delay(500);
     return HttpResponse.json({ data: filteredEvents.slice(0, 50), total: filteredEvents.length });
+  }),
+
+  // ==================== SIGNALS ====================
+  http.get(`${API_BASE}/signals`, async () => {
+    await delay(1500); // Симулируем сложный анализ
+    return HttpResponse.json(smartSignals);
+  }),
+
+  // ==================== NLP ASSISTANT ====================
+  // ▼▼▼ НОВЫЙ ОБРАБОТЧИК ДЛЯ NLP АССИСТЕНТА ▼▼▼
+  http.post(`${API_BASE}/nlp/query`, async ({ request }) => {
+    const { prompt } = await request.json() as { prompt: string };
+
+    // В реальном приложении здесь будет сложная логика:
+    // 1. Определить намерение (поиск, создание, аналитика).
+    // 2. Извлечь сущности (сегмент "VIP", период "вчера").
+    // 3. Сформировать запрос к БД или другому API.
+    // 4. Вернуть результат в структурированном виде.
+
+    await delay(1500);
+
+    // Мокируем простой ответ
+    if (prompt.includes("клиентов")) {
+      return HttpResponse.json({
+        type: 'redirect',
+        payload: {
+          path: '/customers/all',
+          message: `Я нашел VIP клиентов из Москвы. Перенаправляю вас...`
+        }
+      });
+    }
+
+    return HttpResponse.json({
+      type: 'answer',
+      payload: {
+        message: `Результат по вашему запросу "${prompt}": 42`
+      }
+    });
   }),
 ];

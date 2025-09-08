@@ -1,10 +1,12 @@
+import { useState } from 'react'; // <-- Добавить
 import { Outlet } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { useUIStore } from '@/store/ui.store';
-import { Menu } from 'lucide-react';
+import { Menu, Sparkles } from 'lucide-react'; // <-- Добавить Sparkles
+import { NlpAssistant } from '@/components/shared/NlpAssistant'; // <-- НОВЫЙ ИМПОРТ
 
 /**
  * Основной макет приложения для авторизованных пользователей.
@@ -15,9 +17,11 @@ import { Menu } from 'lucide-react';
 export function RootLayout() {
   // Получаем состояние и методы для управления мобильным сайдбаром из Zustand store
   const { isSidebarOpen, openSidebar, closeSidebar } = useUIStore();
+  const [isAssistantOpen, setIsAssistantOpen] = useState(false); // <-- НОВОЕ СОСТОЯНИЕ
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
+    <> {/* Используем фрагмент, чтобы NlpAssistant был на верхнем уровне */}
+      <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
       {/* 1. Десктопная боковая панель */}
       {/* Она видима только на экранах `md` и больше */}
       <Sidebar />
@@ -35,11 +39,18 @@ export function RootLayout() {
               <span className="sr-only">Открыть меню</span>
             </Button>
           </div>
-          
-          {/* Основной компонент хедера (поиск, профиль и т.д.) */}
-          {/* Мы помещаем его сюда, а не в отдельный компонент Header, чтобы иметь доступ к триггеру */}
-          <div className="flex w-full items-center justify-end">
-             {/* Здесь можно вставить содержимое из <Header /> или сам компонент */}
+
+          {/* ▼▼▼ НОВАЯ КНОПКА ВЫЗОВА АССИСТЕНТА ▼▼▼ */}
+          <Button
+              variant="outline"
+              className="w-64 justify-start text-muted-foreground gap-2 hidden md:flex"
+              onClick={() => setIsAssistantOpen(true)}
+          >
+              <Sparkles className="h-4 w-4" />
+              Спросите ClickHunt...
+          </Button>
+
+          <div className="flex w-full items-center justify-end md:w-auto">
              <Header />
           </div>
         </header>
@@ -60,5 +71,9 @@ export function RootLayout() {
         </SheetContent>
       </Sheet>
     </div>
+
+      {/* ▼▼▼ КОМПОНЕНТ АССИСТЕНТА ▼▼▼ */}
+      <NlpAssistant isOpen={isAssistantOpen} setIsOpen={setIsAssistantOpen} />
+    </>
   );
 }
