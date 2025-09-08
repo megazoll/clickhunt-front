@@ -12,6 +12,7 @@ import type {
   TopCampaign,
   Widget
 } from '@/api/types';
+import type { Node, Edge } from 'reactflow';
 
 // =================================================================
 // 📊 ДАННЫЕ ДЛЯ ДАШБОРДА
@@ -95,11 +96,72 @@ export const segments: Segment[] = [
 // 🚀 ДАННЫЕ ДЛЯ КАМПАНИЙ
 // =================================================================
 
+// Создадим детальный пример сценария "Брошенная корзина"
+const abandonedCartNodes: Node[] = [
+  { id: 'trigger-1', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'abandoned_cart', label: 'Бросил корзину' } },
+  { id: 'delay-1', type: 'logic', position: { x: 400, y: 200 }, data: { type: 'delay', label: 'Задержка 1 час', delay: 60, unit: 'minutes' } },
+  { id: 'action-1', type: 'action', position: { x: 400, y: 350 }, data: { type: 'email', label: 'Отправить Email #1', templateId: 'tpl_2' } },
+  { id: 'split-1', type: 'logic', position: { x: 400, y: 500 }, data: { type: 'split', label: 'Проверить открытие письма' } },
+  { id: 'action-2-yes', type: 'action', position: { x: 200, y: 650 }, data: { type: 'tag', label: 'Добавить тег "Вовлечен"' } },
+  { id: 'action-2-no', type: 'action', position: { x: 600, y: 650 }, data: { type: 'push', label: 'Отправить Push-уведомление' } },
+];
+const abandonedCartEdges: Edge[] = [
+  { id: 'e-t1-d1', source: 'trigger-1', target: 'delay-1', animated: true },
+  { id: 'e-d1-a1', source: 'delay-1', target: 'action-1', animated: true },
+  { id: 'e-a1-s1', source: 'action-1', target: 'split-1', animated: true },
+  { id: 'e-s1-a2y', source: 'split-1', target: 'action-2-yes', label: 'Да' },
+  { id: 'e-s1-a2n', source: 'split-1', target: 'action-2-no', label: 'Нет' },
+];
+
 export const scenarios: Scenario[] = [
-    { id: 'sc_1', name: 'Приветственная серия для новичков', status: 'active', trigger: 'Регистрация', sent: 15200, opens: 45, clicks: 12, conversion: 3.1 },
-    { id: 'sc_2', name: 'Брошенная корзина', status: 'active', trigger: 'Бросил корзину', sent: 8900, opens: 65, clicks: 25, conversion: 8.5 },
-    { id: 'sc_3', name: 'Реактивация "спящих"', status: 'paused', trigger: 'Неактивен 90 дней', sent: 4500, opens: 21, clicks: 5, conversion: 1.2 },
-    { id: 'sc_4', name: 'Промо "Черная пятница"', status: 'draft', trigger: 'Сегмент "Все"', sent: 0, opens: 0, clicks: 0, conversion: 0 },
+    {
+      id: 'sc_1',
+      name: 'Приветственная серия для новичков',
+      status: 'active',
+      trigger: 'Регистрация',
+      sent: 15200,
+      opens: 45,
+      clicks: 12,
+      conversion: 3.1,
+      nodes: [{ id: 'trigger-1', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'registration', label: 'Регистрация' } }],
+      edges: []
+    },
+    {
+      id: 'sc_2',
+      name: 'Брошенная корзина',
+      status: 'active',
+      trigger: 'Бросил корзину',
+      sent: 8900,
+      opens: 65,
+      clicks: 25,
+      conversion: 8.5,
+      nodes: abandonedCartNodes,
+      edges: abandonedCartEdges
+    },
+    {
+      id: 'sc_3',
+      name: 'Реактивация "спящих"',
+      status: 'paused',
+      trigger: 'Неактивен 90 дней',
+      sent: 4500,
+      opens: 21,
+      clicks: 5,
+      conversion: 1.2,
+      nodes: [{ id: 'trigger-1', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'inactive', label: 'Неактивен 90 дней' } }],
+      edges: []
+    },
+    {
+      id: 'sc_4',
+      name: 'Промо "Черная пятница"',
+      status: 'draft',
+      trigger: 'Сегмент "Все"',
+      sent: 0,
+      opens: 0,
+      clicks: 0,
+      conversion: 0,
+      nodes: [{ id: 'trigger-1', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'segment', label: 'Сегмент "Все"' } }],
+      edges: []
+    },
 ];
 
 // =================================================================

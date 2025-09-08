@@ -1,5 +1,7 @@
 // src/api/types.ts
 
+import type { Node, Edge } from 'reactflow';
+
 /**
  * Общий тип для пагинированных ответов от API.
  */
@@ -112,7 +114,7 @@ export interface Segment {
 // =================================================================
 
 /**
- * Данные для сценария в таблице.
+ * Данные для сценария в таблице и в редакторе.
  */
 export interface Scenario {
   id: string;
@@ -123,6 +125,11 @@ export interface Scenario {
   opens: number; // В процентах
   clicks: number; // В процентах
   conversion: number; // В процентах
+
+  // НОВЫЕ ПОЛЯ ДЛЯ КОНСТРУКТОРА
+  // Мы будем хранить структуру графа прямо в объекте сценария
+  nodes: Node[];
+  edges: Edge[];
 }
 
 /**
