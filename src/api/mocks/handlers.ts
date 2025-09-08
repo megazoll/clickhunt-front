@@ -1,6 +1,8 @@
 import { http, HttpResponse, delay } from 'msw';
 import type { Widget, Template } from '@/api/types';
 import {
+  aiInsights,
+  anomalies,
   kpiData,
   funnelData,
   topCampaigns,
@@ -37,6 +39,17 @@ export const handlers = [
   http.get(`${API_BASE}/dashboard/segment-activity`, async () => {
     await delay(600);
     return HttpResponse.json(segmentActivity);
+  }),
+
+  // ==================== DASHBOARD (AI) ====================
+  http.get(`${API_BASE}/dashboard/ai-insights`, async () => {
+    await delay(1200); // Симулируем сложный анализ
+    return HttpResponse.json(aiInsights);
+  }),
+
+  http.get(`${API_BASE}/dashboard/anomalies`, async () => {
+    await delay(800);
+    return HttpResponse.json(anomalies);
   }),
 
   // ==================== CUSTOMERS ====================

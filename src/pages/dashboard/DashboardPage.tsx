@@ -1,11 +1,20 @@
-import { useDashboardKpis, useDashboardFunnel, useTopCampaigns, useSegmentActivity } from '@/api/hooks/useDashboard';
+import {
+  useDashboardKpis,
+  useDashboardFunnel,
+  useTopCampaigns,
+  useSegmentActivity,
+  useAiInsights,
+  useAnomalies
+} from '@/api/hooks/useDashboard';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { KpiCard } from '@/components/shared/KpiCard';
+import { AiInsightCard } from '@/components/shared/AiInsightCard';
+import { AnomalyAlert } from '@/components/shared/AnomalyAlert';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AreaChart, Area, BarChart, Bar, ResponsiveContainer, XAxis, YAxis, Tooltip, Legend, CartesianGrid } from 'recharts';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 
 export function DashboardPage() {
   // Параллельно запрашиваем все необходимые данные для дашборда
@@ -14,8 +23,12 @@ export function DashboardPage() {
   const { data: topCampaigns, isPending: campaignsLoading } = useTopCampaigns();
   const { data: segmentActivity, isPending: segmentsLoading } = useSegmentActivity();
 
+  // Новые хуки для ИИ-функций
+  const { data: insights, isPending: insightsLoading } = useAiInsights();
+  const { data: anomalies, isPending: anomaliesLoading } = useAnomalies();
+
   // Общий флаг загрузки для всей страницы
-  const isLoading = kpisLoading || funnelLoading || campaignsLoading || segmentsLoading;
+  const isLoading = kpisLoading || funnelLoading || campaignsLoading || segmentsLoading || insightsLoading;
 
   // Компонент-скелет для карточек KPI на время загрузки
   const KpiCardSkeleton = () => (
@@ -47,6 +60,13 @@ export function DashboardPage() {
       </PageHeader>
 
       <div className="space-y-6">
+        {/* Секция с аномалиями */}
+        {!anomaliesLoading && anomalies && anomalies.length > 0 && (
+          <div className="space-y-2">
+            {anomalies.map(anomaly => <AnomalyAlert key={anomaly.id} anomaly={anomaly} />)}
+          </div>
+        )}
+
         {/* Секция с KPI карточками */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {isLoading ? (
@@ -61,38 +81,54 @@ export function DashboardPage() {
           )}
         </div>
 
-        {/* Секция с основным графиком воронки */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Воронка привлечения и удержания</CardTitle>
-            <CardDescription>Динамика ключевых метрик за выбранный период.</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[350px] pr-8">
+        {/* Секция с графиком и ИИ-инсайтами */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* Основной график воронки */}
+          <Card className="lg:col-span-1">
+            <CardHeader>
+              <CardTitle>Воронка привлечения и удержания</CardTitle>
+              <CardDescription>Динамика ключевых метрик за выбранный период.</CardDescription>
+            </CardHeader>
+            <CardContent className="h-[350px] pr-8">
+              {isLoading ? (
+                <div className="flex justify-center items-center h-full">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={funnelData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="date" />
+                    <YAxis />
+                    <Tooltip
+                      contentStyle={{
+                        borderRadius: "0.5rem",
+                        border: "1px solid hsl(var(--border))",
+                      }}
+                    />
+                    <Legend />
+                    <Area type="monotone" dataKey="newContacts" name="Новые контакты" stackId="1" stroke="#8884d8" fill="#8884d8" fillOpacity={0.6} />
+                    <Area type="monotone" dataKey="activatedUsers" name="Активированные" stackId="1" stroke="#82ca9d" fill="#82ca9d" fillOpacity={0.6}/>
+                    <Area type="monotone" dataKey="conversions" name="Конверсии" stackId="1" stroke="#ffc658" fill="#ffc658" fillOpacity={0.6}/>
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Блок с инсайтами */}
+          <div className="lg:col-span-1 space-y-4">
+            <div className="flex items-center gap-2">
+                <Sparkles className="h-6 w-6 text-primary"/>
+                <h3 className="text-xl font-semibold">Инсайты от ИИ</h3>
+            </div>
             {isLoading ? (
-              <div className="flex justify-center items-center h-full">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              </div>
+              <div className="flex justify-center items-center h-[350px]"><Loader2 className="h-8 w-8 animate-spin"/></div>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={funnelData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis />
-                  <Tooltip 
-                    contentStyle={{
-                      borderRadius: "0.5rem",
-                      border: "1px solid hsl(var(--border))",
-                    }}
-                  />
-                  <Legend />
-                  <Area type="monotone" dataKey="newContacts" name="Новые контакты" stackId="1" stroke="#8884d8" fill="#8884d8" fillOpacity={0.6} />
-                  <Area type="monotone" dataKey="activatedUsers" name="Активированные" stackId="1" stroke="#82ca9d" fill="#82ca9d" fillOpacity={0.6}/>
-                  <Area type="monotone" dataKey="conversions" name="Конверсии" stackId="1" stroke="#ffc658" fill="#ffc658" fillOpacity={0.6}/>
-                </AreaChart>
-              </ResponsiveContainer>
+              insights?.map(insight => <AiInsightCard key={insight.id} insight={insight} />)
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Секция с нижними блоками */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">

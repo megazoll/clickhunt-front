@@ -54,6 +54,29 @@ export interface SegmentActivity {
   value: number; // Количество пользователей в сегменте
 }
 
+/**
+ * Тип для одного инсайта от ИИ.
+ */
+export interface AiInsight {
+  id: string;
+  type: 'growth' | 'warning' | 'opportunity';
+  title: string;
+  description: string;
+  recommendation: string; // Что делать дальше
+}
+
+/**
+ * Тип для одной обнаруженной аномалии.
+ */
+export interface Anomaly {
+  id: string;
+  metric: string; // Название метрики, например "Конверсия"
+  currentValue: string;
+  expectedValue: string;
+  changePercent: number; // Отрицательное значение для падения
+  timestamp: string; // ISO Date string
+}
+
 
 // =================================================================
 // 👥 Типы для раздела "Клиенты (CDP)"

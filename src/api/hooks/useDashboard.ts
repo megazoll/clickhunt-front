@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import type {
+  AiInsight,
+  Anomaly,
   KpiCardData,
   FunnelDataPoint,
   TopCampaign,
@@ -57,4 +59,30 @@ export const useSegmentActivity = () => {
         return data;
       },
     });
+};
+
+/**
+ * Получает инсайты, сгенерированные ИИ.
+ */
+export const useAiInsights = () => {
+  return useQuery({
+    queryKey: ['dashboard', 'aiInsights'],
+    queryFn: async (): Promise<AiInsight[]> => {
+      const { data } = await axios.get('/api/dashboard/ai-insights');
+      return data;
+    },
+  });
+};
+
+/**
+ * Получает список обнаруженных аномалий.
+ */
+export const useAnomalies = () => {
+  return useQuery({
+    queryKey: ['dashboard', 'anomalies'],
+    queryFn: async (): Promise<Anomaly[]> => {
+      const { data } = await axios.get('/api/dashboard/anomalies');
+      return data;
+    },
+  });
 };
