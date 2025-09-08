@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
-import type { Scenario, Template, ScenarioPrediction, SubjectAnalysis } from '@/api/types';
+import type { Scenario, Template, ScenarioPrediction, SubjectAnalysis, ScenarioNodeData, PaginatedResponse, CampaignExecution } from '@/api/types';
 import type { Node, Edge } from 'reactflow';
 
 /**
@@ -13,6 +13,25 @@ export const useScenarios = () => {
       const { data } = await axios.get('/api/campaigns/scenarios');
       return data;
     },
+  });
+};
+
+/**
+ * Получает детальную информацию по одному сценарию.
+ */
+export const useScenarioDetail = (scenarioId: string | undefined) => {
+  return useQuery({
+    queryKey: ['scenarios', 'detail', scenarioId],
+    queryFn: async (): Promise<Scenario> => {
+      if (!scenarioId || scenarioId === 'new') throw new Error("Invalid scenario ID");
+      // В реальном приложении здесь был бы GET-запрос
+      // Мы симулируем его, находя сценарий в мок-данных
+      const { scenarios } = await import('@/api/mocks/db');
+      const scenario = scenarios.find(s => s.id === scenarioId);
+      if (!scenario) throw new Error("Scenario not found");
+      return scenario;
+    },
+    enabled: !!scenarioId && scenarioId !== 'new',
   });
 };
 
@@ -110,5 +129,25 @@ export const useScenarioPrediction = () => {
       return data;
     },
     // onSuccess и onError можно добавить для обработки в UI
-  });
-};
+    });
+  };
+  
+  interface ExecutionFilters {
+    scenarioId?: string;
+    status?: string;
+  }
+  
+  /**
+   * Получает глобальный, фильтруемый список всех выполнений кампаний.
+   */
+  export const useGlobalCampaignExecutions = (filters: ExecutionFilters) => {
+    return useQuery({
+      queryKey: ['campaigns', 'executions', 'list', filters],
+      queryFn: async (): Promise<PaginatedResponse<CampaignExecution>> => {
+        const { data } = await axios.get('/api/campaigns/executions', { params: filters });
+        return data;
+      },
+      // Keep data fresh
+      refetchOnWindowFocus: true,
+    });
+  };

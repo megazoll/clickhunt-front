@@ -2,12 +2,14 @@ import type {
   AiInsight,
   Anomaly,
   AppEvent,
+  CampaignExecution,
   Customer,
   CustomerProfile,
   FunnelDataPoint,
   KpiCardData,
   NextBestAction,
   Scenario,
+  ScenarioNodeData,
   ScenarioPrediction,
   Segment,
   SegmentActivity,
@@ -15,7 +17,9 @@ import type {
   SmartSignal,
   Template,
   TopCampaign,
-  Widget
+  Widget,
+  ConditionRule,
+  AbSplitVariant
 } from '@/api/types';
 import type { Node, Edge } from 'reactflow';
 
@@ -148,34 +152,40 @@ export const segments: Segment[] = [
 // 🚀 ДАННЫЕ ДЛЯ КАМПАНИЙ
 // =================================================================
 
-// Создадим детальный пример сценария "Брошенная корзина"
-const abandonedCartNodes: Node[] = [
-  { id: 'trigger-1', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'abandoned_cart', label: 'Бросил корзину' } },
-  { id: 'delay-1', type: 'logic', position: { x: 400, y: 200 }, data: { type: 'delay', label: 'Задержка 1 час', delay: 60, unit: 'minutes' } },
-  { id: 'action-1', type: 'action', position: { x: 400, y: 350 }, data: { type: 'email', label: 'Отправить Email #1', templateId: 'tpl_2' } },
-  { id: 'split-1', type: 'logic', position: { x: 400, y: 500 }, data: { type: 'split', label: 'Проверить открытие письма' } },
-  { id: 'action-2-yes', type: 'action', position: { x: 200, y: 650 }, data: { type: 'tag', label: 'Добавить тег "Вовлечен"' } },
-  { id: 'action-2-no', type: 'action', position: { x: 600, y: 650 }, data: { type: 'push', label: 'Отправить Push-уведомление' } },
+// ▼▼▼ СЦЕНАРИЙ 1: Реактивация с комплексным условием ▼▼▼
+const reactivationNodes: Node<ScenarioNodeData>[] = [
+  { id: 'trigger-ai', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'segment_entry', label: 'Вошел в сегмент "Риск оттока"' } },
+  {
+    id: 'condition-1',
+    type: 'logic',
+    position: { x: 400, y: 200 },
+    data: {
+      type: 'condition',
+      label: 'Условие: VIP и из Москвы',
+      logic: 'and',
+      rules: [
+        { id: 'r1', parameter: 'segment', operator: 'in', value: 'seg_1' }, // VIP
+        { id: 'r2', parameter: 'property', operator: 'equals', value: 'Москва' }
+      ]
+    }
+  },
+  { id: 'action-yes', type: 'action', position: { x: 200, y: 350 }, data: { type: 'webhook', label: 'Уведомить менеджера в Slack', url: 'https://hooks.slack.com/...', method: 'POST', body: '{ "text": "Клиент {{ contact.name }} под риском!" }' } },
+  { id: 'action-no', type: 'action', position: { x: 600, y: 350 }, data: { type: 'email', label: 'Email со скидкой 25%', templateId: 'tpl_1' } },
 ];
-const abandonedCartEdges: Edge[] = [
-  { id: 'e-t1-d1', source: 'trigger-1', target: 'delay-1', animated: true },
-  { id: 'e-d1-a1', source: 'delay-1', target: 'action-1', animated: true },
-  { id: 'e-a1-s1', source: 'action-1', target: 'split-1', animated: true },
-  { id: 'e-s1-a2y', source: 'split-1', target: 'action-2-yes', label: 'Да' },
-  { id: 'e-s1-a2n', source: 'split-1', target: 'action-2-no', label: 'Нет' },
+const reactivationEdges: Edge[] = [
+  { id: 'e1', source: 'trigger-ai', target: 'condition-1', animated: true },
+  { id: 'e2', source: 'condition-1', target: 'action-yes', sourceHandle: 'yes', label: 'Да' },
+  { id: 'e3', source: 'condition-1', target: 'action-no', sourceHandle: 'no', label: 'Нет' },
 ];
 
 export const scenarios: Scenario[] = [
     {
       id: 'sc_1',
-      name: 'Приветственная серия для новичков',
+      name: 'Приветственная серия (Простой)',
       status: 'active',
       trigger: 'Регистрация',
-      sent: 15200,
-      opens: 45,
-      clicks: 12,
-      conversion: 3.1,
-      nodes: [{ id: 'trigger-1', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'registration', label: 'Регистрация' } }],
+      sent: 15200, opens: 45, clicks: 12, conversion: 3.1,
+      nodes: [{ id: '1', type: 'trigger', position: { x: 100, y: 100 }, data: { type: 'registration', label: 'Регистрация' } }],
       edges: []
     },
     {
@@ -183,39 +193,105 @@ export const scenarios: Scenario[] = [
       name: 'Брошенная корзина',
       status: 'active',
       trigger: 'Бросил корзину',
-      sent: 8900,
-      opens: 65,
-      clicks: 25,
-      conversion: 8.5,
-      nodes: abandonedCartNodes,
-      edges: abandonedCartEdges
+      sent: 8900, opens: 65, clicks: 25, conversion: 8.5,
+      nodes: [
+        { id: 'trigger-1', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'abandoned_cart', label: 'Бросил корзину' } },
+        { id: 'delay-1', type: 'logic', position: { x: 400, y: 200 }, data: { type: 'delay', label: 'Задержка 1 час', mode: 'manual', duration: 1, unit: 'hours' } },
+        { id: 'action-1', type: 'action', position: { x: 400, y: 350 }, data: { type: 'email', label: 'Отправить Email #1', templateId: 'tpl_2' } },
+        { id: 'delay-2', type: 'logic', position: { x: 400, y: 500 }, data: { type: 'delay', label: 'Задержка 23 часа (AI)', mode: 'ai_optimized', duration: 23, unit: 'hours' } },
+        { id: 'action-2', type: 'action', position: { x: 400, y: 650 }, data: { type: 'push', label: 'Отправить Push' } },
+      ],
+      edges: [
+        { id: 'e-t1-d1', source: 'trigger-1', target: 'delay-1', animated: true },
+        { id: 'e-d1-a1', source: 'delay-1', target: 'action-1', animated: true },
+        { id: 'e-a1-d2', source: 'action-1', target: 'delay-2', animated: true },
+        { id: 'e-d2-a2', source: 'delay-2', target: 'action-2', animated: true },
+      ]
     },
     {
       id: 'sc_3',
-      name: 'Реактивация "спящих"',
+      name: 'Реактивация "спящих" (ИИ)',
       status: 'paused',
-      trigger: 'Неактивен 90 дней',
-      sent: 4500,
-      opens: 21,
-      clicks: 5,
-      conversion: 1.2,
-      nodes: [{ id: 'trigger-1', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'inactive', label: 'Неактивен 90 дней' } }],
-      edges: []
-    },
-    {
-      id: 'sc_4',
-      name: 'Промо "Черная пятница"',
-      status: 'draft',
-      trigger: 'Сегмент "Все"',
-      sent: 0,
-      opens: 0,
-      clicks: 0,
-      conversion: 0,
-      nodes: [{ id: 'trigger-1', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'segment', label: 'Сегмент "Все"' } }],
-      edges: []
+      trigger: 'Сегмент: Риск оттока',
+      sent: 4500, opens: 21, clicks: 5, conversion: 1.2,
+      nodes: reactivationNodes,
+      edges: reactivationEdges
     },
   ];
-  
+
+  // =================================================================
+  // 📊 ДАННЫЕ ДЛЯ ИСТОРИИ ВЫПОЛНЕНИЙ КАМПАНИЙ
+  // =================================================================
+
+  export const campaignExecutionsForCustomer: CampaignExecution[] = [
+    {
+      id: 'exec_1',
+      scenarioId: 'sc_2',
+      scenarioName: 'Брошенная корзина',
+      nodeId: 'action-2',
+      nodeLabel: 'Отправить Push',
+      actionType: 'push',
+      status: 'delivered',
+      customerEmail: 'customer1@example.com',
+      timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(), // 1 день назад
+    },
+    {
+      id: 'exec_2',
+      scenarioId: 'sc_2',
+      scenarioName: 'Брошенная корзина',
+      nodeId: 'action-1',
+      nodeLabel: 'Отправить Email #1',
+      actionType: 'email',
+      status: 'sent',
+      customerEmail: 'customer1@example.com',
+      timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), // 2 дня назад
+    },
+    {
+      id: 'exec_3',
+      scenarioId: 'sc_1',
+      scenarioName: 'Приветственная серия (Простой)',
+      nodeId: 'action-welcome',
+      nodeLabel: 'Отправить Email "Добро пожаловать!"',
+      actionType: 'email',
+      status: 'clicked',
+      customerEmail: 'customer1@example.com',
+      timestamp: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(), // 15 дней назад
+    },
+    {
+      id: 'exec_4',
+      scenarioId: 'sc_1',
+      scenarioName: 'Приветственная серия (Простой)',
+      nodeId: 'action-welcome',
+      nodeLabel: 'Отправить Email "Добро пожаловать!"',
+      actionType: 'email',
+      status: 'opened',
+      customerEmail: 'customer1@example.com',
+      timestamp: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000 - 5000).toISOString(),
+    },
+  ];
+
+  // =================================================================
+  // 📊 ДАННЫЕ ДЛЯ ГЛОБАЛЬНОГО СПИСКА ВЫПОЛНЕНИЙ КАМПАНИЙ
+  // =================================================================
+
+  export const globalCampaignExecutions: CampaignExecution[] = Array.from({ length: 200 }, (_, i) => {
+    const scenario = scenarios[i % scenarios.length];
+    const node = scenario.nodes[i % scenario.nodes.length];
+    const statuses: CampaignExecution['status'][] = ['sent', 'delivered', 'opened', 'clicked', 'failed', 'completed'];
+
+    return {
+      id: `g_exec_${i}`,
+      scenarioId: scenario.id,
+      scenarioName: scenario.name,
+      nodeId: node.id,
+      nodeLabel: node.data.label,
+      actionType: (node.data.type as any) || 'email',
+      status: statuses[i % statuses.length],
+      customerEmail: `customer${(i % 50) + 1}@example.com`,
+      timestamp: new Date(Date.now() - i * 3 * 60 * 60 * 1000).toISOString(), // Каждые 3 часа в прошлом
+    }
+  });
+
   // =================================================================
   // 🎯 ДАННЫЕ ДЛЯ NEXT BEST ACTION
   // =================================================================
@@ -267,6 +343,128 @@ export const templates: Template[] = [
     channel: "SMS",
     body: `Ваш заказ #{{ order.id }} принят и будет доставлен в течение 3 дней.`
   },
+  {
+    id: 'wdg_9',
+    name: 'Генератор клиентов - Колесо Фортуны',
+    status: 'active',
+    shows: 45000,
+    conversion: 18.5,
+    settings: {
+      type: 'lead_generator',
+      timer: 0, // Таймер не нужен для колеса
+      displayMode: 'wheel_of_fortune',
+      wheelOptions: [
+        { id: 'wo_1', text: 'Скидка 10%' },
+        { id: 'wo_2', text: 'Бесплатная доставка' },
+        { id: 'wo_3', text: 'Попробуйте еще раз' },
+        { id: 'wo_4', text: 'Скидка 15%' },
+        { id: 'wo_5', text: 'Подарок к заказу' },
+        { id: 'wo_6', text: 'Попробуйте еще раз' },
+      ]
+    },
+    content: {
+      title: 'Испытайте вашу удачу!',
+      text: 'Введите ваш email, чтобы крутить колесо и выиграть гарантированный приз!',
+      buttonText: 'Крутить колесо'
+    },
+    appearance: { backgroundColor: '#ffffff', textColor: '#111827', buttonColor: '#f59e0b' },
+    displayRules: {
+      targetingMode: 'manual',
+      targetSegmentId: null,
+      triggerMode: 'manual',
+      trigger: 'exit_intent',
+      triggerValue: 0
+    }
+  },
+  {
+    id: 'wdg_10',
+    name: 'Промо-баннер "Новая коллекция" (Визуальный конструктор)',
+    status: 'active',
+    shows: 120000,
+    conversion: 9.5,
+    settings: {
+        type: 'visual_builder',
+        mode: 'ab_test',
+        appearance: { backgroundColor: '#ffffff', textColor: '#1f2937', buttonColor: '#3b82f6' },
+        variants: [
+            {
+                id: 'variant_a',
+                name: 'Вариант А - Изображение сверху',
+                blocks: [
+                    { id: 'b1', type: 'image', url: 'https://via.placeholder.com/400x200.png?text=New+Collection' },
+                    { id: 'b2', type: 'header', text: 'Встречайте новую коллекцию!' },
+                    { id: 'b3', type: 'text', text: 'Самые свежие тренды уже ждут вас на нашем сайте.' },
+                    { id: 'b4', type: 'button', text: 'Смотреть коллекцию' },
+                ]
+            },
+            {
+                id: 'variant_b',
+                name: 'Вариант Б - Видео',
+                blocks: [
+                    { id: 'b5', type: 'video', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
+                    { id: 'b6', type: 'header', text: 'Посмотрите нашу новую коллекцию!' },
+                    { id: 'b7', type: 'text', text: 'Видео-презентация лучших моделей сезона.' },
+                    { id: 'b8', type: 'input', placeholder: 'Ваш email для получения скидки', inputType: 'email' },
+                    { id: 'b9', type: 'button', text: 'Получить скидку 15%' },
+                ]
+            }
+        ]
+    },
+    displayRules: { /* ... */ } as any,
+  },
+  {
+    id: 'wdg_12',
+    name: 'Лид-магнит "Бесплатный чек-лист" (Визуальный конструктор)',
+    status: 'active',
+    shows: 85000,
+    conversion: 12.3,
+    settings: {
+        type: 'visual_builder',
+        mode: 'ai_optimized',
+        appearance: { backgroundColor: '#fef3c7', textColor: '#92400e', buttonColor: '#dc2626' },
+        variants: [
+            {
+                id: 'variant_main',
+                name: 'Основной вариант',
+                blocks: [
+                    { id: 'c1', type: 'header', text: 'Бесплатный чек-лист:' },
+                    { id: 'c2', type: 'header', text: 'Как увеличить продажи на 200%' },
+                    { id: 'c3', type: 'text', text: 'Получите пошаговый план с проверенными стратегиями и примерами из практики.' },
+                    { id: 'c4', type: 'image', url: 'https://via.placeholder.com/300x200.png?text=Checklist' },
+                    { id: 'c5', type: 'input', placeholder: 'Ваш email', inputType: 'email' },
+                    { id: 'c6', type: 'button', text: 'Скачать чек-лист бесплатно' },
+                ]
+            }
+        ]
+    },
+    displayRules: { /* ... */ } as any,
+  },
+  {
+    id: 'wdg_11',
+    name: 'Колесо Фортуны (Exit Intent)',
+    status: 'active',
+    shows: 32000,
+    conversion: 22.1, // Геймификация работает!
+    settings: {
+        type: 'wheel_of_fortune',
+        options: [
+            { id: 'wo_1', text: 'Скидка 10%' },
+            { id: 'wo_2', text: 'Бесплатная доставка' },
+            { id: 'wo_3', text: 'Попробуйте еще раз' },
+            { id: 'wo_4', text: 'Скидка 15%' },
+            { id: 'wo_5', text: 'Подарок к заказу' },
+            { id: 'wo_6', text: 'Попробуйте еще раз' },
+        ],
+        colors: ['#6366f1', '#818cf8', '#a5b4fc', '#6366f1', '#818cf8', '#a5b4fc'],
+        winMessage: 'Поздравляем! Ваш приз: {{prize}}. Промокод отправлен на вашу почту.'
+    },
+    content: {
+      title: 'Испытайте вашу удачу!',
+      text: 'Введите ваш email, чтобы крутить колесо и выиграть гарантированный приз!',
+      buttonText: 'Крутить колесо'
+    },
+    displayRules: { /* ... */ } as any,
+  },
 ];
 
 // =================================================================
@@ -276,28 +474,26 @@ export const templates: Template[] = [
 export const widgets: Widget[] = [
     {
       id: 'wdg_1',
-      name: 'Попап со скидкой 10% для новичков',
-      type: 'Попап',
+      name: 'Обратный звонок (Шапка)',
       status: 'active',
       shows: 25800,
       conversion: 7.8,
-      content: [
-        {
-          id: 'opt_1',
-          title: 'Скидка 10% на первый заказ!',
-          text: 'Подпишитесь на нашу рассылку и получите промокод.',
-          buttonText: 'Получить скидку',
-        }
-      ],
-      contentMode: 'standard',
-      appearance: {
-        backgroundColor: '#ffffff',
-        textColor: '#111827',
-        buttonColor: '#4f46e5',
+      settings: {
+        type: 'callback',
+        phone: '+7 (800) 555-35-35',
+        workHoursEnabled: true,
+        workHours: { start: '09:00', end: '18:00' },
+        offHoursText: 'Мы получили вашу заявку и перезвоним вам завтра утром!'
       },
+      content: {
+        title: 'Не нашли, что искали?',
+        text: 'Оставьте номер, и наш менеджер перезвонит вам в течение 26 секунд!',
+        buttonText: 'Жду звонка!'
+      },
+      appearance: { backgroundColor: '#ffffff', textColor: '#111827', buttonColor: '#4f46e5' },
       displayRules: {
         targetingMode: 'manual',
-        targetSegmentId: 'seg_2', // ID сегмента "Новички"
+        targetSegmentId: 'seg_2',
         triggerMode: 'manual',
         trigger: 'exit_intent',
         triggerValue: 0
@@ -305,56 +501,192 @@ export const widgets: Widget[] = [
     },
     {
       id: 'wdg_2',
-      name: 'Баннер "Черная пятница" (AI Optimized)',
-      type: 'Баннер',
+      name: 'Квиз на подбор тура',
       status: 'active',
-      shows: 150000,
-      conversion: 18.2, // AI дает лучшие результаты :)
-      content: [
-        { id: 'opt_1', title: 'Черная Пятница уже здесь!', text: 'Максимальные скидки года.', buttonText: 'К покупкам!'},
-        { id: 'opt_2', title: 'Ваши персональные скидки!', text: 'Мы подобрали лучшее для вас.', buttonText: 'Посмотреть'},
-      ],
-      contentMode: 'ai_personalized',
-      appearance: {
-        backgroundColor: '#111827',
-        textColor: '#ffffff',
-        buttonColor: '#f59e0b',
+      shows: 18400,
+      conversion: 12.5,
+      settings: {
+        type: 'quiz',
+        question: 'Куда вы хотите отправиться в отпуск?',
+        options: [
+          {id: '1', text: 'На море'},
+          {id: '2', text: 'В горы'},
+          {id: '3', text: 'Экскурсионный тур'}
+        ],
+        bonus: 'Скидка 5000₽ на любой тур'
       },
+      content: {
+        title: '',
+        text: '',
+        buttonText: ''
+      },
+      appearance: { backgroundColor: '#f3f4f6', textColor: '#111827', buttonColor: '#10b981' },
       displayRules: {
-        targetingMode: 'ai_optimized',
+        targetingMode: 'manual',
         targetSegmentId: null,
-        triggerMode: 'ai_optimized',
+        triggerMode: 'manual',
         trigger: 'time_on_page',
-        triggerValue: 0
+        triggerValue: 15
       }
     },
     {
       id: 'wdg_3',
-      name: 'Нижний баннер "Подписка"',
-      type: 'Баннер',
+      name: 'Онлайн-чат с менеджером',
       status: 'active',
-      shows: 120500,
-      conversion: 3.1,
-      content: [
-        {
-          id: 'opt_1',
-          title: 'Подпишитесь на новости',
-          text: 'Получайте первыми информацию о новых коллекциях.',
-          buttonText: 'Подписаться',
-        }
-      ],
-      contentMode: 'standard',
-      appearance: {
-        backgroundColor: '#f3f4f6',
-        textColor: '#374151',
-        buttonColor: '#059669',
+      shows: 32000,
+      conversion: 5.2,
+      settings: {
+        type: 'chat',
+        welcomeMessage: 'Здравствуйте! Я менеджер Анна. Чем могу помочь?',
+        contextTriggers: [
+          { id: 'ct1', pageUrl: '/pricing', message: 'Интересуетесь тарифами? Я помогу выбрать оптимальный план!' },
+          { id: 'ct2', pageUrl: '/contact', message: 'Нужна помощь с контактами? Я отвечу на все вопросы!' }
+        ]
       },
+      content: {
+        title: '',
+        text: '',
+        buttonText: ''
+      },
+      appearance: { backgroundColor: '#ffffff', textColor: '#111827', buttonColor: '#059669' },
       displayRules: {
         targetingMode: 'manual',
-        targetSegmentId: null, // Показываем всем
+        targetSegmentId: 'seg_1',
+        triggerMode: 'manual',
+        trigger: 'time_on_page',
+        triggerValue: 30
+      }
+    },
+    {
+      id: 'wdg_4',
+      name: 'Генератор лидов с таймером',
+      status: 'active',
+      shows: 15600,
+      conversion: 9.8,
+      settings: {
+        type: 'lead_generator',
+        timer: 5,
+        displayMode: 'form',
+        wheelOptions: [
+          { id: 'wo_1', text: 'Скидка 10%' },
+          { id: 'wo_2', text: 'Бесплатная доставка' }
+        ]
+      },
+      content: {
+        title: 'Только для вас!',
+        text: 'Получите эксклюзивное предложение, которое скоро закончится!',
+        buttonText: 'Получить предложение'
+      },
+      appearance: { backgroundColor: '#fef3c7', textColor: '#92400e', buttonColor: '#dc2626' },
+      displayRules: {
+        targetingMode: 'manual',
+        targetSegmentId: null,
+        triggerMode: 'manual',
+        trigger: 'exit_intent',
+        triggerValue: 0
+      }
+    },
+    {
+      id: 'wdg_5',
+      name: 'Социальное доказательство',
+      status: 'active',
+      shows: 45000,
+      conversion: 3.7,
+      settings: {
+        type: 'herd_effect',
+        displayMode: 'template',
+        textTemplate: '{{name}} из {{city}} только что купил(а) товар'
+      },
+      content: {
+        title: '',
+        text: '',
+        buttonText: ''
+      },
+      appearance: { backgroundColor: '#ffffff', textColor: '#374151', buttonColor: '#6b7280' },
+      displayRules: {
+        targetingMode: 'manual',
+        targetSegmentId: null,
         triggerMode: 'manual',
         trigger: 'scroll_depth',
-        triggerValue: 50 // При прокрутке 50% страницы
+        triggerValue: 25
+      }
+    },
+    {
+      id: 'wdg_6',
+      name: 'Менеджер "Александра"',
+      status: 'active',
+      shows: 8900,
+      conversion: 15.3,
+      settings: {
+        type: 'customer_catcher',
+        managerName: 'Александра',
+        managerPhotoUrl: 'https://i.pravatar.cc/150?u=alexandra',
+        text: 'Вижу, вы интересуетесь нашими услугами. Могу я чем-то помочь?'
+      },
+      content: {
+        title: '',
+        text: '',
+        buttonText: ''
+      },
+      appearance: { backgroundColor: '#ffffff', textColor: '#111827', buttonColor: '#4f46e5' },
+      displayRules: {
+        targetingMode: 'manual',
+        targetSegmentId: 'seg_1',
+        triggerMode: 'manual',
+        trigger: 'time_on_page',
+        triggerValue: 45
+      }
+    },
+    {
+      id: 'wdg_7',
+      name: 'Мульти-кнопки (Контакты)',
+      status: 'active',
+      shows: 22100,
+      conversion: 4.1,
+      settings: {
+        type: 'multibutton',
+        links: [
+          {id: 'l1', type: 'phone', value: '+78005553535', text: 'Позвонить нам'},
+          {id: 'l2', type: 'email', value: 'info@company.com', text: 'Написать email'},
+          {id: 'l3', type: 'link', value: 'https://wa.me/78005553535', text: 'WhatsApp'}
+        ]
+      },
+      content: {
+        title: '',
+        text: '',
+        buttonText: ''
+      },
+      appearance: { backgroundColor: '#ffffff', textColor: '#111827', buttonColor: '#059669' },
+      displayRules: {
+        targetingMode: 'manual',
+        targetSegmentId: null,
+        triggerMode: 'manual',
+        trigger: 'scroll_depth',
+        triggerValue: 75
+      }
+    },
+    {
+      id: 'wdg_8',
+      name: 'Видео-презентация',
+      status: 'active',
+      shows: 12800,
+      conversion: 6.9,
+      settings: {
+        type: 'video',
+        videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+      },
+      content: {
+        title: '',
+        text: '',
+        buttonText: ''
+      },
+      appearance: { backgroundColor: '#ffffff', textColor: '#111827', buttonColor: '#4f46e5' },
+      displayRules: {
+        targetingMode: 'manual',
+        targetSegmentId: null,
+        triggerMode: 'manual',
+        trigger: 'time_on_page',
+        triggerValue: 60
       }
     },
 ];

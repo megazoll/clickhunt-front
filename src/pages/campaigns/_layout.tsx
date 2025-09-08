@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 const campaignNavItems = [
   { href: '/campaigns/scenarios', label: 'Сценарии' },
   { href: '/campaigns/templates', label: 'Шаблоны' },
+  { href: '/campaigns/executions', label: 'Выполнения' },
 ];
 
 export function CampaignsLayout() {
@@ -19,6 +20,10 @@ export function CampaignsLayout() {
     }
     if (location.pathname.includes('templates')) {
       return <Button onClick={() => navigate('/campaigns/templates/new')}>+ Создать шаблон</Button>;
+    }
+    // Для страницы выполнений кнопка не нужна
+    if (location.pathname.includes('/executions')) {
+      return null;
     }
     return null;
   };

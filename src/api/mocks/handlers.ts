@@ -18,7 +18,9 @@ import {
   sites,
   events,
   nextBestActionForCustomer,
-  scenarioPrediction
+  scenarioPrediction,
+  campaignExecutionsForCustomer,
+  globalCampaignExecutions
 } from './db';
 
 const API_BASE = '/api';
@@ -80,6 +82,36 @@ export const handlers = [
   http.get(`${API_BASE}/customers/:id`, async () => {
     await delay(400);
     return HttpResponse.json(customerProfile);
+  }),
+
+  // ==================== CAMPAIGN EXECUTIONS ====================
+  // ▼▼▼ НОВЫЙ ОБРАБОТЧИК ДЛЯ ИСТОРИИ ВЫПОЛНЕНИЙ ▼▼▼
+  http.get(`${API_BASE}/customers/:id/campaign-executions`, async () => {
+    // В реальном приложении здесь был бы запрос к БД по ID клиента
+    await delay(700);
+    return HttpResponse.json(campaignExecutionsForCustomer);
+  }),
+
+  // ==================== GLOBAL CAMPAIGN EXECUTIONS ====================
+  // ▼▼▼ НОВЫЙ ОБРАБОТЧИК ДЛЯ ГЛОБАЛЬНОГО СПИСКА ВЫПОЛНЕНИЙ ▼▼▼
+  http.get(`${API_BASE}/campaigns/executions`, async ({ request }) => {
+    const url = new URL(request.url);
+    const scenarioId = url.searchParams.get('scenarioId');
+    const status = url.searchParams.get('status');
+    // В реальном приложении здесь были бы фильтры по дате
+
+    let filteredExecutions = globalCampaignExecutions;
+
+    if (scenarioId) {
+      filteredExecutions = filteredExecutions.filter(e => e.scenarioId === scenarioId);
+    }
+    if (status) {
+      filteredExecutions = filteredExecutions.filter(e => e.status === status);
+    }
+
+    await delay(600);
+    // Для простоты возвращаем первые 50, в реальном приложении была бы пагинация
+    return HttpResponse.json({ data: filteredExecutions.slice(0, 50), total: filteredExecutions.length });
   }),
 
   // ==================== SEGMENTS ====================

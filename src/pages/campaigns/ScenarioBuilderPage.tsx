@@ -1,91 +1,126 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import ReactFlow, {
-  MiniMap,
   Controls,
+  MiniMap,
   Background,
-  addEdge,
+  ReactFlowProvider,
   useNodesState,
   useEdgesState,
-  ReactFlowProvider,
+  addEdge,
   ReactFlowInstance,
   BackgroundVariant,
+  Node,
+  Edge,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
+
 import { CustomNode } from './CustomNode';
-import { PredictionPanel } from '@/components/shared/PredictionPanel';
+import { SettingsPanel } from './settings/SettingsPanel';
+import { useScenarioDetail } from '@/api/hooks/useCampaigns';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { Check, Play, Mail, Clock, GitFork, Sparkles, Send } from 'lucide-react';
-import { useScenarioPrediction } from '@/api/hooks/useCampaigns';
+import { Check, Play, Mail, Clock, GitMerge, Sparkles, Send, MessageSquare, Smartphone, Tag, UserPlus, Webhook, TestTube, Loader2 } from 'lucide-react';
+import type { ScenarioNodeData } from '@/api/types';
 
-const DraggableNode = ({ type, label, icon: Icon, nodeType }: any) => {
-  const onDragStart = (event: React.DragEvent, nodeData: any) => {
-    event.dataTransfer.setData('application/reactflow', JSON.stringify(nodeData));
-    event.dataTransfer.effectAllowed = 'move';
-  };
+const nodeTypes = { trigger: CustomNode, action: CustomNode, logic: CustomNode };
 
-  return (
-    <div
-      className="flex items-center gap-3 p-3 mb-2 bg-white border rounded-lg cursor-move hover:bg-gray-50 transition-colors"
-      draggable
-      onDragStart={(e) => onDragStart(e, { type, label, nodeType })}
-    >
-      <div className="p-2 bg-blue-100 rounded-md">
-        <Icon className="h-4 w-4 text-blue-600" />
-      </div>
-      <span className="text-sm font-medium">{label}</span>
-    </div>
-  );
+// Стартовый узел для совершенно нового сценария
+const initialNodesForNewScenario: Node<ScenarioNodeData>[] = [
+    { id: 'start-trigger', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'registration', label: 'Триггер: Регистрация' } }
+];
+
+const DraggableNode = ({ type, label, icon: Icon, nodeType, onDragStart }: any) => {
+    return (
+        <div
+            className="flex items-center p-3 border rounded-md bg-white cursor-grab hover:bg-accent"
+            onDragStart={(event) => onDragStart(event, { type, label, nodeType })}
+            draggable
+        >
+            <Icon className="h-5 w-5 mr-3 text-primary" />
+            <span>{label}</span>
+        </div>
+    );
 };
 
-// Определяем наши кастомные типы узлов
-const nodeTypes = {
-  trigger: CustomNode,
-  action: CustomNode,
-  logic: CustomNode,
-};
-
-// Начальные узлы для нового сценария
-const initialNodes = [{ id: '1', type: 'trigger', position: { x: 400, y: 50 }, data: { label: 'Начальный триггер' } }];
+// Helper для генерации лейблов
+const generateLabel = (data: any) => {
+    switch (data.type) {
+        case 'delay':
+            if (data.mode === 'manual') {
+                const unitLabels = { minutes: 'мин', hours: 'ч', days: 'д' };
+                return `Задержка ${data.duration} ${unitLabels[data.unit] || data.unit}`;
+            }
+            return 'Задержка (ИИ)';
+        case 'tag':
+            return data.action === 'add' ? `Добавить тег "${data.tagName}"` : `Удалить тег "${data.tagName}"`;
+        case 'webhook':
+            return `Webhook: ${data.method} ${data.url}`;
+        case 'condition':
+            const ruleCount = data.rules?.length || 0;
+            return `Условие (${ruleCount} правил${data.logic === 'and' ? ', И' : ', ИЛИ'})`;
+        case 'email':
+            return data.templateId ? `Email: ${data.templateId}` : 'Отправить Email';
+        default:
+            return data.label;
+    }
+}
 
 export function ScenarioBuilderPage() {
-  const { id } = useParams();
+  const { id } = useParams<{id: string}>();
+  const isNew = id === 'new';
+
+  // ▼▼▼ КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ №1: Загружаем данные только для существующих сценариев ▼▼▼
+  const { data: scenarioData, isPending: isLoading } = useScenarioDetail(isNew ? undefined : id);
+
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
-  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
+  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodesForNewScenario);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
-  const [selectedNode, setSelectedNode] = useState<any>(null);
+  const [selectedNode, setSelectedNode] = useState<Node | null>(null);
 
-  // ▼▼▼ НОВЫЕ ХУКИ И СОСТОЯНИЕ ДЛЯ ПРОГНОЗА ▼▼▼
-  const { mutate: predict, isPending: isPredicting, data: prediction } = useScenarioPrediction();
+  // Загружаем данные из хука, когда они появляются (только в режиме редактирования)
+  useEffect(() => {
+    if (scenarioData) {
+      setNodes(scenarioData.nodes || []);
+      setEdges(scenarioData.edges || []);
+    } else if (isNew) {
+      // Сбрасываем до начального состояния, если перешли с редактирования на создание
+      setNodes(initialNodesForNewScenario);
+      setEdges([]);
+    }
+  }, [scenarioData, isNew, setNodes, setEdges]);
 
-  const handlePredict = useCallback(() => {
-    predict({ nodes, edges });
-  }, [predict, nodes, edges]);
+  // Обработчик для изменения данных в панели настроек
+  const handleNodeDataChange = (updatedData: any) => {
+    if (!selectedNode) return;
+    setNodes((nds) =>
+      nds.map((n) => {
+        if (n.id === selectedNode.id) {
+          const newData = { ...n.data, ...updatedData };
+          return { ...n, data: { ...newData, label: generateLabel(newData) } };
+        }
+        return n;
+      })
+    );
+  };
 
   const onConnect = useCallback((params: any) => setEdges((eds) => addEdge(params, eds)), [setEdges]);
 
-  // Логика Drag & Drop
-  const onDragOver = useCallback((event: React.DragEvent) => {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
-  }, []);
+  const onDragStart = (event: React.DragEvent, nodeInfo: any) => {
+    event.dataTransfer.setData('application/reactflow', JSON.stringify(nodeInfo));
+    event.dataTransfer.effectAllowed = 'move';
+  };
 
   const onDrop = useCallback((event: React.DragEvent) => {
     event.preventDefault();
     if (!reactFlowInstance || !reactFlowWrapper.current) return;
 
-    const reactFlowBounds = reactFlowWrapper.current.getBoundingClientRect();
     const typeData = JSON.parse(event.dataTransfer.getData('application/reactflow'));
-
-    const position = reactFlowInstance.project({
-      x: event.clientX - reactFlowBounds.left,
-      y: event.clientY - reactFlowBounds.top,
+    const position = reactFlowInstance.screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
     });
 
     const newNode = {
@@ -95,127 +130,102 @@ export function ScenarioBuilderPage() {
       data: { type: typeData.type, label: typeData.label },
     };
     setNodes((nds) => nds.concat(newNode));
-  }, [reactFlowInstance]);
+  }, [reactFlowInstance, setNodes]);
 
-  // ИИ-ФИШКА №1: Генерация сценария по цели
-  // @ts-ignore - Function is defined for future AI integration
-  const handleAiScenarioGeneration = () => {
-    alert('ИИ генерирует сценарий "Реактивация спящих"...');
-    // Мокируем ответ от ИИ
-    const aiNodes = [
-        { id: 'trigger-ai', type: 'trigger', position: { x: 400, y: 50 }, data: { type: 'inactive', label: 'Неактивен 90 дней' } },
-        { id: 'action-ai-1', type: 'action', position: { x: 400, y: 200 }, data: { type: 'email', label: 'Отправить Email "Мы скучаем!"' } },
-        { id: 'split-ai-1', type: 'logic', position: { x: 400, y: 350 }, data: { type: 'ai_split', label: 'ИИ-Сплит: Вероятность покупки' } },
-        { id: 'action-ai-yes', type: 'action', position: { x: 200, y: 500 }, data: { type: 'push', label: 'Push со скидкой 20%' } },
-        { id: 'action-ai-no', type: 'action', position: { x: 600, y: 500 }, data: { type: 'tag', label: 'Добавить в сегмент "На удаление"' } },
-    ];
-    const aiEdges = [
-        { id: 'e-tai-aai1', source: 'trigger-ai', target: 'action-ai-1', animated: true },
-        { id: 'e-aai1-sai1', source: 'action-ai-1', target: 'split-ai-1', animated: true },
-        { id: 'e-sai1-aaiY', source: 'split-ai-1', target: 'action-ai-yes', label: 'Высокая >70%' },
-        { id: 'e-sai1-aaiN', source: 'split-ai-1', target: 'action-ai-no', label: 'Низкая <70%' },
-    ];
-    setNodes(aiNodes);
-    setEdges(aiEdges);
-  };
+  const onDragOver = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+  }, []);
+
+  // ▼▼▼ КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ №2: Показываем загрузку только в режиме редактирования ▼▼▼
+  if (!isNew && isLoading) {
+    return (
+        <div className="flex justify-center items-center h-full">
+            <Loader2 className="h-10 w-10 animate-spin text-primary"/>
+            <span className="ml-4 text-lg">Загрузка сценария...</span>
+        </div>
+    );
+  }
 
   return (
-      <ReactFlowProvider>
-          <div className="flex flex-col h-[calc(100vh-6.5rem)]">
-              <PageHeader title={id === 'new' ? 'Новый сценарий' : 'Редактирование сценария'}>
-                  <Button variant="outline">Сохранить</Button>
-                  <Button><Check className="mr-2 h-4 w-4" /> Запустить</Button>
-              </PageHeader>
+    <ReactFlowProvider>
+      <div className="flex flex-col h-[calc(100vh-6.5rem)]">
+        <PageHeader title={isNew ? 'Новый сценарий' : (scenarioData?.name || '...')}>
+            <Button variant="outline">Сохранить</Button>
+            <Button><Check className="mr-2 h-4 w-4" /> Запустить</Button>
+        </PageHeader>
 
-              {/* ▼▼▼ НОВАЯ FLEXBOX-ВЕРСТКА ▼▼▼ */}
-              <div className="flex flex-1 overflow-hidden border rounded-lg bg-background">
+        <div className="flex flex-1 overflow-hidden border rounded-lg bg-background">
+          <aside className="w-64 border-r bg-slate-50 flex flex-col">
+            <div className="p-4 border-b"><h3 className="font-semibold">Элементы сценария</h3></div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {/* --- ТРИГГЕРЫ --- */}
+              <h4 className="text-sm font-semibold text-muted-foreground">Триггеры</h4>
+              <DraggableNode type="registration" label="Регистрация" icon={Play} nodeType="trigger" onDragStart={onDragStart} />
+              <DraggableNode type="abandoned_cart" label="Бросил корзину" icon={Play} nodeType="trigger" onDragStart={onDragStart} />
+              <DraggableNode type="page_view" label="Посетил страницу" icon={Play} nodeType="trigger" onDragStart={onDragStart} />
+              <DraggableNode type="segment_entry" label="Вошел в сегмент" icon={Play} nodeType="trigger" onDragStart={onDragStart} />
 
-                  {/* 1. Левая панель с элементами (фиксированная ширина + скролл) */}
-                  <aside className="w-64 border-r bg-slate-50 flex flex-col">
-                      <div className="p-4 border-b">
-                          <h3 className="font-semibold">Элементы сценария</h3>
-                      </div>
-                      <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                          <h4 className="text-sm font-semibold text-muted-foreground">Триггеры</h4>
-                          <DraggableNode type="registration" label="Регистрация" icon={Play} nodeType="trigger" />
-                          <DraggableNode type="abandoned_cart" label="Бросил корзину" icon={Play} nodeType="trigger" />
-                          <DraggableNode type="inactive" label="Неактивен N дней" icon={Play} nodeType="trigger" />
+              <div className="py-2"><Separator /></div>
 
-                          <div className="py-2"><Separator /></div>
+              {/* --- ДЕЙСТВИЯ --- */}
+              <h4 className="text-sm font-semibold text-muted-foreground">Действия</h4>
+              <p className="text-xs text-muted-foreground -mt-2 mb-2">Сообщения</p>
+              <DraggableNode type="email" label="Отправить Email" icon={Mail} nodeType="action" onDragStart={onDragStart} />
+              <DraggableNode type="push" label="Отправить Push" icon={Send} nodeType="action" onDragStart={onDragStart} />
+              <DraggableNode type="sms" label="Отправить SMS" icon={MessageSquare} nodeType="action" onDragStart={onDragStart} />
+              <DraggableNode type="in_app" label="In-App сообщение" icon={Smartphone} nodeType="action" onDragStart={onDragStart} />
 
-                          <h4 className="text-sm font-semibold text-muted-foreground">Действия</h4>
-                          <DraggableNode type="email" label="Отправить Email" icon={Mail} nodeType="action" />
-                          <DraggableNode type="push" label="Отправить Push" icon={Send} nodeType="action" />
-                          <DraggableNode type="tag" label="Добавить тег" icon={Mail} nodeType="action" />
+              <p className="text-xs text-muted-foreground mt-3 mb-2">Управление профилем</p>
+              <DraggableNode type="tag" label="Добавить/Удалить тег" icon={Tag} nodeType="action" onDragStart={onDragStart} />
+              <DraggableNode type="update_segment" label="Изменить сегмент" icon={UserPlus} nodeType="action" onDragStart={onDragStart} />
 
-                          <div className="py-2"><Separator /></div>
+              <p className="text-xs text-muted-foreground mt-3 mb-2">Интеграции</p>
+              <DraggableNode type="webhook" label="Отправить Webhook" icon={Webhook} nodeType="action" onDragStart={onDragStart} />
 
-                          <h4 className="text-sm font-semibold text-muted-foreground">Логика</h4>
-                          <DraggableNode type="delay" label="Задержка" icon={Clock} nodeType="logic" />
-                          <DraggableNode type="split" label="Условие" icon={GitFork} nodeType="logic" />
-                          <DraggableNode type="ai_split" label="ИИ-Сплит" icon={Sparkles} nodeType="logic" />
-                      </div>
-                  </aside>
+              <div className="py-2"><Separator /></div>
 
-                  {/* 2. Центральный холст (занимает все доступное место) */}
-                  <main className="flex-1" ref={reactFlowWrapper}>
-                      <ReactFlow
-                          nodes={nodes}
-                          edges={edges}
-                          onNodesChange={onNodesChange}
-                          onEdgesChange={onEdgesChange}
-                          onConnect={onConnect}
-                          onInit={setReactFlowInstance}
-                          onDrop={onDrop}
-                          onDragOver={onDragOver}
-                          onNodeClick={(_, node) => setSelectedNode(node)}
-                          nodeTypes={nodeTypes}
-                          fitView
-                      >
-                          <Controls />
-                          <MiniMap />
-                          <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
-                      </ReactFlow>
-                  </main>
+              {/* --- ЛОГИКА --- */}
+              <h4 className="text-sm font-semibold text-muted-foreground">Логика</h4>
+              <DraggableNode type="delay" label="Задержка" icon={Clock} nodeType="logic" onDragStart={onDragStart} />
+              <DraggableNode type="condition" label="Условие (If/Else)" icon={GitMerge} nodeType="logic" onDragStart={onDragStart} />
+              <DraggableNode type="ab_split" label="A/B Сплит" icon={TestTube} nodeType="logic" onDragStart={onDragStart} />
+              <DraggableNode type="ai_split" label="ИИ-Сплит" icon={Sparkles} nodeType="logic" onDragStart={onDragStart} />
+            </div>
+          </aside>
 
-                  {/* 3. Правая панель с настройками (фиксированная ширина + скролл) */}
-                  <aside className="w-80 border-l bg-slate-50 flex flex-col">
-                       <div className="p-4 border-b">
-                          <h3 className="font-semibold">Панель управления</h3>
-                      </div>
-                      <div className="flex-1 overflow-y-auto p-4 space-y-6">
-                          <PredictionPanel
-                              onPredict={handlePredict}
-                              prediction={prediction || null}
-                              isPredicting={isPredicting}
-                          />
+          <main className="flex-1" ref={reactFlowWrapper}>
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onConnect={onConnect}
+              onInit={setReactFlowInstance}
+              onDrop={onDrop}
+              onDragOver={onDragOver}
+              onNodeClick={(_, node) => setSelectedNode(node)}
+              onPaneClick={() => setSelectedNode(null)}
+              nodeTypes={nodeTypes}
+              fitView
+            >
+              <Controls />
+              <MiniMap />
+              <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
+            </ReactFlow>
+          </main>
 
-                          <Card>
-                              <CardHeader>
-                                  <CardTitle>Настройки блока</CardTitle>
-                              </CardHeader>
-                              <CardContent>
-                                  {!selectedNode && <p className="text-sm text-muted-foreground">Выберите узел на холсте для настройки.</p>}
-
-                                  {/* Пример настроек, как и раньше */}
-                                  {selectedNode?.data.type === 'email' && (
-                                      <div>
-                                          <Label>Выберите шаблон</Label>
-                                          <Select>
-                                              <SelectTrigger><SelectValue/></SelectTrigger>
-                                              <SelectContent>
-                                                  <SelectItem value="tpl_1">Приветственное письмо</SelectItem>
-                                                  <SelectItem value="tpl_2">Брошенная корзина</SelectItem>
-                                              </SelectContent>
-                                          </Select>
-                                      </div>
-                                  )}
-                              </CardContent>
-                          </Card>
-                      </div>
-                  </aside>
-              </div>
-          </div>
-      </ReactFlowProvider>
+          <aside className="w-80 border-l bg-slate-50 flex flex-col">
+            <div className="p-4 border-b"><h3 className="font-semibold">Панель управления</h3></div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-6">
+              <SettingsPanel
+                selectedNode={selectedNode}
+                onNodeDataChange={handleNodeDataChange}
+              />
+            </div>
+          </aside>
+        </div>
+      </div>
+    </ReactFlowProvider>
   );
 }

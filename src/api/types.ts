@@ -151,8 +151,75 @@ export interface Segment {
 // 🚀 Типы для раздела "Кампании"
 // =================================================================
 
+// --- НОВЫЕ, ДЕТАЛИЗИРОВАННЫЕ ТИПЫ ДЛЯ КОНСТРУКТОРА СЦЕНАРИЕВ ---
+
+// Базовый интерфейс для всех данных узла
+interface BaseNodeData {
+  label: string;
+  type: string;
+}
+
+// Условие в блоке If/Else
+export interface ConditionRule {
+  id: string;
+  parameter: 'segment' | 'tag' | 'property';
+  operator: 'in' | 'not_in' | 'exists' | 'not_exists' | 'equals' | 'contains';
+  value: string | null;
+}
+
+// Данные для узла "Условие"
+export interface ConditionNodeData extends BaseNodeData {
+  rules: ConditionRule[];
+  logic: 'and' | 'or'; // Как объединять правила
+}
+
+// Данные для узла "Тег"
+export interface TagActionData extends BaseNodeData {
+  action: 'add' | 'remove';
+  tagName: string;
+}
+
+// Данные для узла "Webhook"
+export interface WebhookActionData extends BaseNodeData {
+  url: string;
+  method: 'POST' | 'GET' | 'PUT';
+  body: string; // JSON в виде строки
+}
+
+// Вариант в A/B тесте
+export interface AbSplitVariant {
+  id: string;
+  percent: number;
+}
+
+// Данные для узла "A/B Сплит"
+export interface AbSplitNodeData extends BaseNodeData {
+  variants: AbSplitVariant[];
+}
+
+// Данные для узла "Задержка"
+export interface DelayNodeData extends BaseNodeData {
+  mode: 'manual' | 'ai_optimized';
+  duration: number;
+  unit: 'minutes' | 'hours' | 'days';
+}
+
+// Данные для узла "Email"
+export interface EmailActionData extends BaseNodeData {
+  templateId: string | null;
+}
+
+// Данные для узла "ИИ-Сплит"
+export interface AiSplitNodeData extends BaseNodeData {
+  predictionType: 'purchase_probability' | 'churn_risk' | 'predicted_ltv';
+  threshold: number;
+}
+
+// Объединяющий тип для всех возможных данных узла
+export type ScenarioNodeData = BaseNodeData | ConditionNodeData | TagActionData | WebhookActionData | AbSplitNodeData | DelayNodeData | EmailActionData | AiSplitNodeData;
+
 /**
- * Данные для сценария в таблице и в редакторе.
+ * Финальная, полная структура данных для Сценария.
  */
 export interface Scenario {
   id: string;
@@ -160,13 +227,10 @@ export interface Scenario {
   status: 'active' | 'paused' | 'draft';
   trigger: string;
   sent: number;
-  opens: number; // В процентах
-  clicks: number; // В процентах
-  conversion: number; // В процентах
-
-  // НОВЫЕ ПОЛЯ ДЛЯ КОНСТРУКТОРА
-  // Мы будем хранить структуру графа прямо в объекте сценария
-  nodes: Node[];
+  opens: number;
+  clicks: number;
+  conversion: number;
+  nodes: Node<ScenarioNodeData>[];
   edges: Edge[];
 }
 
@@ -179,6 +243,21 @@ export interface Template {
   channel: 'Email' | 'Push' | 'SMS';
   subject?: string; // Опционально, только для Email
   body: string; // HTML для Email, текст для Push/SMS
+}
+
+/**
+ * Запись о выполнении одного действия в сценарии для пользователя.
+ */
+export interface CampaignExecution {
+  id: string;
+  scenarioId: string;
+  scenarioName: string;
+  nodeId: string; // ID узла в конструкторе
+  nodeLabel: string; // Название узла, например "Отправить Email #1"
+  actionType: 'email' | 'push' | 'sms' | 'tag' | 'webhook';
+  status: 'sent' | 'opened' | 'clicked' | 'delivered' | 'failed' | 'completed';
+  customerEmail: string; // Email клиента для глобального списка
+  timestamp: string; // ISO Date string
 }
 
 
@@ -196,37 +275,104 @@ export interface WidgetContentOption {
   buttonText: string;
 }
 
+// Тип для одного варианта ответа в квизе
+export interface QuizOption {
+  id: string;
+  text: string;
+}
+
+// Тип для ссылки в мульти-кнопочном виджете
+export interface MultibuttonLink {
+  id: string;
+  type: 'link' | 'phone' | 'email';
+  value: string;
+  text: string;
+}
+
+// --- БЛОКИ КОНТЕНТА ДЛЯ ВИЗУАЛЬНОГО КОНСТРУКТОРА ---
+export type ContentBlock =
+  | { id: string; type: 'header'; text: string; }
+  | { id: string; type: 'text'; text: string; }
+  | { id: string; type: 'image'; url: string; }
+  | { id: string; type: 'video'; url: string; }
+  | { id: string; type: 'button'; text: string; }
+  | { id: string; type: 'input'; placeholder: string; inputType: 'email' | 'text'; }
+
+// --- ВАРИАНТ ВИДЖЕТА ДЛЯ A/B ТЕСТА ---
+export interface WidgetVariant {
+  id: string; // "variant_a", "variant_b"
+  name: string; // "Вариант А"
+  blocks: ContentBlock[]; // Массив блоков контента
+}
+
+// --- НАСТРОЙКИ ДЛЯ КОЛЕСА ФОРТУНЫ ---
+export interface WheelOption {
+  id: string;
+  text: string; // "Скидка 10%", "Бесплатная доставка"
+}
+
+// --- НОВЫЕ, ДЕТАЛИЗИРОВАННЫЕ НАСТРОЙКИ ДЛЯ ВИДЖЕТОВ ---
+export type WidgetSettings =
+  | {
+      type: 'callback';
+      phone: string;
+      workHoursEnabled: boolean;
+      workHours: { start: string; end: string; }; // e.g., "09:00", "18:00"
+      offHoursText: string;
+    }
+  | {
+      type: 'chat';
+      welcomeMessage: string;
+      // Добавим контекстные триггеры
+      contextTriggers: { id: string; pageUrl: string; message: string; }[];
+    }
+  | {
+      type: 'lead_generator';
+      timer: number;
+      displayMode: 'form' | 'wheel_of_fortune';
+      wheelOptions: { id: string; text: string; }[]; // "Скидка 10%", "Бесплатная доставка"
+    }
+  | {
+      type: 'herd_effect';
+      displayMode: 'real_purchases' | 'template'; // 'real_purchases' - из потока событий
+      textTemplate: string;
+    }
+  | { type: 'customer_catcher'; managerName: string; managerPhotoUrl: string; text: string; }
+  | { type: 'multibutton'; links: MultibuttonLink[]; }
+  | { type: 'quiz'; question: string; options: QuizOption[]; bonus: string; }
+  | { type: 'video'; videoUrl: string; }
+  | { type: 'simple'; } // Простой визуальный блок
+  | {
+      type: 'wheel_of_fortune';
+      options: WheelOption[];
+      // Дополнительные настройки для внешнего вида
+      colors: string[]; // Массив цветов для секторов
+      winMessage: string; // Сообщение после выигрыша
+    }
+  | {
+      type: 'visual_builder';
+      variants: WidgetVariant[];
+      mode: 'standard' | 'ab_test' | 'ai_optimized';
+      appearance: { backgroundColor: string; textColor: string; buttonColor: string; };
+    }
+
 /**
- * Данные для виджета (попапа, баннера) в таблице.
+ * Финальная, полная структура для виджета
  */
 export interface Widget {
   id: string;
   name: string;
-  type: 'Попап' | 'Баннер';
   status: 'active' | 'inactive';
+
+  // ▼▼▼ КЛЮЧЕВОЕ ИЗМЕНЕНИЕ: Тип и настройки объединены ▼▼▼
+  settings: WidgetSettings;
+
+  // Общие поля остаются
   shows: number;
   conversion: number;
-
-  // Контент теперь - массив вариантов
-  content: WidgetContentOption[];
-  // Режим работы с контентом
-  contentMode: 'standard' | 'ai_personalized' | 'ab_test';
-
-  appearance: {
-    backgroundColor: string;
-    textColor: string;
-    buttonColor: string;
-  };
-
-  // Обновленные правила показа с режимами
-  displayRules: {
-    targetingMode: 'manual' | 'ai_optimized';
-    targetSegmentId: string | null; // Используется только в режиме manual
-
-    triggerMode: 'manual' | 'ai_optimized';
-    trigger: 'exit_intent' | 'time_on_page' | 'scroll_depth'; // Используется только в режиме manual
-    triggerValue: number; // Используется только в режиме manual
-  };
+  content: { title: string; text: string; buttonText: string; };
+  appearance: { backgroundColor: string; textColor: string; buttonColor: string; };
+  displayRules: { /* ... */ };
 }
 
 

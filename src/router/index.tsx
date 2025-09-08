@@ -7,6 +7,7 @@ import { SettingsLayout } from '@/pages/settings/_layout';
 import { CustomersLayout } from '@/pages/customers/_layout';
 import { PersonalizationLayout } from '@/pages/personalization/_layout';
 import { TemplateEditorPage } from '@/pages/campaigns/TemplateEditorPage';
+import { WidgetTypeSelectorPage } from '@/pages/personalization/WidgetTypeSelectorPage';
 import { WidgetEditorPage } from '@/pages/personalization/WidgetEditorPage';
 import { EventFeedPage } from '@/pages/events/EventFeedPage';
 
@@ -18,6 +19,7 @@ import { SegmentsPage } from '@/pages/customers/SegmentsPage';
 import { ScenariosPage } from '@/pages/campaigns/ScenariosPage';
 import { ScenarioBuilderPage } from '@/pages/campaigns/ScenarioBuilderPage';
 import { TemplatesPage } from '@/pages/campaigns/TemplatesPage';
+import { ExecutionsPage } from '@/pages/campaigns/ExecutionsPage';
 import { WidgetsPage } from '@/pages/personalization/WidgetsPage';
 import { RecommendationsPage } from '@/pages/personalization/RecommendationsPage';
 import { ProfilePage } from '@/pages/settings/ProfilePage';
@@ -61,6 +63,7 @@ export const router = createBrowserRouter([
           { path: 'scenarios', element: <ScenariosPage /> },
           { path: 'templates', element: <TemplatesPage /> },
           { path: 'templates/:templateId', element: <TemplateEditorPage /> },
+          { path: 'executions', element: <ExecutionsPage /> },
         ],
       },
       // Роут для конструктора остается на верхнем уровне, т.к. он не имеет SubNav
@@ -73,7 +76,10 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Navigate to="/personalization/widgets" replace /> },
           { path: 'widgets', element: <WidgetsPage /> },
-          { path: 'widgets/:widgetId', element: <WidgetEditorPage /> }, // <-- Редактор теперь ВНУТРИ layout
+          // ▼▼▼ ИСПРАВЛЕННЫЙ РОУТИНГ ▼▼▼
+          { path: 'widgets/new', element: <WidgetTypeSelectorPage /> },     // 1. Страница выбора типа
+          { path: 'widgets/create', element: <WidgetEditorPage /> },     // 2. Редактор для НОВОГО виджета
+          { path: 'widgets/edit/:widgetId', element: <WidgetEditorPage /> }, // 3. Редактор для СУЩЕСТВУЮЩЕГО
           { path: 'recommendations', element: <RecommendationsPage /> },
         ],
       },

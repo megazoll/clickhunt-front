@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
-import type { Customer, CustomerProfile, PaginatedResponse, Segment, NextBestAction } from '@/api/types';
+import type { Customer, CustomerProfile, PaginatedResponse, Segment, NextBestAction, CampaignExecution } from '@/api/types';
 
 interface GetCustomersParams {
   page?: number;
@@ -60,6 +60,21 @@ export const useNextBestAction = (customerId: string | undefined) => {
     queryFn: async (): Promise<NextBestAction> => {
       if (!customerId) throw new Error("Customer ID is required");
       const { data } = await axios.get(`/api/customers/${customerId}/next-best-action`);
+      return data;
+    },
+    enabled: !!customerId,
+  });
+};
+
+/**
+ * Получает историю выполнений кампаний для конкретного клиента.
+ */
+export const useCampaignExecutions = (customerId: string | undefined) => {
+  return useQuery({
+    queryKey: ['customers', 'executions', customerId],
+    queryFn: async (): Promise<CampaignExecution[]> => {
+      if (!customerId) throw new Error("Customer ID is required");
+      const { data } = await axios.get(`/api/customers/${customerId}/campaign-executions`);
       return data;
     },
     enabled: !!customerId,

@@ -3,10 +3,12 @@ import { useCustomerProfile } from '@/api/hooks/useCustomers';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, ShoppingCart, MailOpen, Eye, ArchiveX, Calendar, DollarSign } from 'lucide-react';
 import { getInitials, formatCurrency, formatDate } from '@/lib/utils';
 import { PredictionCard } from '@/components/shared/PredictionCard';
 import { NextBestActionCard } from '@/components/shared/NextBestActionCard';
+import { CampaignExecutionsTab } from './CampaignExecutionsTab';
 import type { LucideIcon } from 'lucide-react';
 
 // Карта для динамического рендеринга иконок в ленте событий
@@ -67,35 +69,57 @@ export function CustomerProfilePage() {
         <PredictionCard predictions={profile.predictions} />
       </div>
 
-      {/* Правая колонка: Лента событий и NBA */}
+      {/* Правая колонка: Теперь с вкладками */}
       <div className="lg:col-span-2 space-y-6">
-        {/* ▼▼▼ НОВАЯ КАРТОЧКА NEXT BEST ACTION ▼▼▼ */}
         <NextBestActionCard customerId={id || ''} />
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Лента событий</CardTitle>
-            <CardDescription>История всех взаимодействий клиента.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-6">
-              {profile.timeline.map((event, index) => {
-                const EventIcon = iconMap[event.icon];
-                return (
-                  <li key={index} className="flex gap-4">
-                    <div className="flex-shrink-0 bg-primary/10 rounded-full p-2 h-9 w-9 flex items-center justify-center">
-                      {EventIcon && <EventIcon className="h-5 w-5 text-primary" />}
-                    </div>
-                    <div className="flex-grow">
-                      <p className="font-medium">{event.title}</p>
-                      <p className="text-sm text-muted-foreground">{event.time}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
+        <Tabs defaultValue="timeline">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="timeline">Лента событий</TabsTrigger>
+            <TabsTrigger value="campaigns">История кампаний</TabsTrigger>
+          </TabsList>
+
+          {/* ВКЛАДКА 1: Лента событий */}
+          <TabsContent value="timeline">
+            <Card>
+              <CardHeader>
+                <CardTitle>Лента событий</CardTitle>
+                <CardDescription>История всех взаимодействий клиента.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-6">
+                  {profile.timeline.map((event, index) => {
+                    const EventIcon = iconMap[event.icon];
+                    return (
+                      <li key={index} className="flex gap-4">
+                        <div className="flex-shrink-0 bg-primary/10 rounded-full p-2 h-9 w-9 flex items-center justify-center">
+                          {EventIcon && <EventIcon className="h-5 w-5 text-primary" />}
+                        </div>
+                        <div className="flex-grow">
+                          <p className="font-medium">{event.title}</p>
+                          <p className="text-sm text-muted-foreground">{event.time}</p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* ВКЛАДКА 2: История кампаний */}
+          <TabsContent value="campaigns">
+            <Card>
+                <CardHeader>
+                    <CardTitle>История кампаний</CardTitle>
+                    <CardDescription>Какие автоматические действия были выполнены для этого клиента.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <CampaignExecutionsTab customerId={id!} />
+                </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );
