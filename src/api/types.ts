@@ -83,6 +83,15 @@ export interface Anomaly {
 // =================================================================
 
 /**
+ * Предиктивные метрики для клиента.
+ */
+export interface CustomerPredictions {
+  churnRisk: number; // Риск оттока в % (0-100)
+  purchaseProbability: number; // Вероятность покупки в % (0-100)
+  predictedLtv: number; // Прогнозируемая LTV в рублях
+}
+
+/**
  * Данные о клиенте в общей таблице.
  */
 export interface Customer {
@@ -93,6 +102,9 @@ export interface Customer {
   ltv: number;
   status: 'Активен' | 'Отток';
   lastActivity: string; // ISO Date string
+
+  // НОВОЕ ПОЛЕ
+  predictions?: CustomerPredictions; // Опционально, чтобы не ломать старый вид
 }
 
 /**
@@ -108,6 +120,9 @@ export interface CustomerProfile {
   segments: string[];
   properties: { key: string; value: string }[];
   timeline: TimelineEvent[];
+
+  // НОВОЕ ПОЛЕ
+  predictions: CustomerPredictions;
 }
 
 /**

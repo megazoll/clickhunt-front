@@ -96,6 +96,12 @@ export const customers: Customer[] = Array.from({ length: 150 }, (_, i) => ({
   ltv: Math.floor(Math.random() * 50000),
   status: i % 10 === 0 ? 'Отток' : 'Активен',
   lastActivity: new Date(Date.now() - Math.random() * 1e10).toISOString(),
+  // ДОБАВЛЯЕМ ПРЕДСКАЗАНИЯ
+  predictions: {
+    churnRisk: Math.floor(Math.random() * 100),
+    purchaseProbability: Math.floor(Math.random() * 100),
+    predictedLtv: Math.floor(Math.random() * 50000) + 50000,
+  }
 }));
 
 export const customerProfile: CustomerProfile = {
@@ -116,12 +122,21 @@ export const customerProfile: CustomerProfile = {
     { type: 'email_open', title: 'Открыл письмо "Скидки на новую коллекцию"', time: '3 дня назад', icon: 'MailOpen' },
     { type: 'page_view', title: 'Посетил страницу "Контакты"', time: '3 дня назад', icon: 'Eye' },
     { type: 'abandoned_cart', title: 'Бросил корзину с 2 товарами', time: '7 дней назад', icon: 'ArchiveX' },
-  ]
+  ],
+  // ДОБАВЛЯЕМ ПРЕДСКАЗАНИЯ
+  predictions: {
+    churnRisk: 85,
+    purchaseProbability: 15,
+    predictedLtv: 82000,
+  }
 };
 
 export const segments: Segment[] = [
     { id: 'seg_1', name: 'VIP Клиенты', userCount: 1250, growth: 5.2, type: 'Динамический' },
     { id: 'seg_2', name: 'Новички (последние 30 дней)', userCount: 8430, growth: 15.1, type: 'Динамический' },
+    // НОВЫЕ ПРЕДИКТИВНЫЕ СЕГМЕНТЫ
+    { id: 'seg_ai_1', name: 'ИИ: Высокая вероятность покупки', userCount: 780, growth: 25.0, type: 'ИИ-сегмент' },
+    { id: 'seg_ai_2', name: 'ИИ: Риск оттока', userCount: 450, growth: -2.0, type: 'ИИ-сегмент' },
     { id: 'seg_3', name: 'ИИ: Вероятен отток', userCount: 450, growth: -2.0, type: 'ИИ-сегмент' },
     { id: 'seg_4', name: 'Лояльные (больше 5 покупок)', userCount: 4500, growth: 3.5, type: 'Динамический' },
 ];
